@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/repositories/hueca_repository.dart';
+import 'package:hue_quito/repositories/review_moderation_repository.dart';
+import 'package:hue_quito/screens/admin/admin_review_reports_screen.dart';
 import 'package:hue_quito/utils/back_navigation.dart';
 
 class AdminReviewsScreen extends ConsumerStatefulWidget {
@@ -71,6 +73,7 @@ class _AdminReviewsScreenState extends ConsumerState<AdminReviewsScreen> {
   Widget build(BuildContext context) {
     final reviewsAsync = ref.watch(globalReviewsProvider);
     final huecasList = ref.watch(allHuecasStreamProvider).value ?? [];
+    final pendingReports = ref.watch(pendingReviewReportsProvider).value?.length ?? 0;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -86,6 +89,17 @@ class _AdminReviewsScreenState extends ConsumerState<AdminReviewsScreen> {
         ),
         title: const Text('Moderación de Reseñas', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 17)),
         actions: [
+          IconButton(
+            icon: Badge(
+              isLabelVisible: pendingReports > 0,
+              label: Text('$pendingReports'),
+              child: const Icon(Icons.flag_outlined, color: Colors.white),
+            ),
+            tooltip: 'Reseñas denunciadas',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdminReviewReportsScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: Colors.white),
             onPressed: () => ref.invalidate(globalReviewsProvider),

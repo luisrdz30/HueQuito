@@ -1053,6 +1053,7 @@ class HuecaRepository {
 class Review {
   final String id;
   final String huecaId;
+  final String userId;
   final int rating;
   final String comment;
   final String userName;
@@ -1062,6 +1063,7 @@ class Review {
   Review({
     this.id = '',
     this.huecaId = '',
+    this.userId = '',
     required this.rating,
     required this.comment,
     required this.userName,
@@ -1080,6 +1082,8 @@ class Review {
     return Review(
       id: doc.id,
       huecaId: hId,
+      // El ID de la reseña es el UID del autor; las más antiguas pueden no traer el campo
+      userId: data['userId']?.toString() ?? doc.id,
       rating: (data['rating'] as num?)?.toInt() ?? 0,
       comment: data['comment'] ?? '',
       userName: data['userName'] ?? 'Anónimo',

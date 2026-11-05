@@ -665,7 +665,7 @@ class UserRepository {
     }
 
     // 4. Eliminar subcolecciones privadas (Firestore no las borra junto con el documento)
-    for (final sub in ['sector_albums', 'custom_tours']) {
+    for (final sub in ['sector_albums', 'custom_tours', 'blocked_users']) {
       try {
         final snap = await _db.collection('users').doc(uid).collection(sub).get();
         for (final doc in snap.docs) {

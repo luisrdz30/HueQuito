@@ -6,7 +6,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/theme/theme.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hue_quito/providers/settings_provider.dart';
+import 'package:hue_quito/repositories/review_moderation_repository.dart';
 import 'package:hue_quito/utils/auth_utils.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -126,9 +128,9 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
                                     ),
                                   ),
                                 );
-                                setState(
-                                  () {},
-                                ); // refresh the UI to fetch reviews
+                                setState(() {
+                                  _reviewsFuture = null;
+                                }); // refresh the UI to fetch reviews
                               } catch (e) {
                                 if (!context.mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -1565,9 +1567,7 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
               ),
               SizedBox(height: 16),
               FutureBuilder<List<Review>>(
-                future: ref
-                    .read(huecaRepositoryProvider)
-                    .getReviews(_currentHueca.id),
+                future: _reviewsFuture ??= _loadVisibleReviews(),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
                     return Center(child: CircularProgressIndicator());
@@ -1603,10 +1603,6 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
                   final badReviews = allReviews
                       .where((r) => r.rating <= 2)
                       .toList();
-
-                  goodReviews.shuffle();
-                  avgReviews.shuffle();
-                  badReviews.shuffle();
 
                   final displayReviews = <Review>[];
                   displayReviews.addAll(goodReviews.take(5));
@@ -1879,7 +1875,121 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
     );
   }
 
+  /// Reseñas cargadas una sola vez: si se pidieran en cada redibujo, la lista
+  /// cambiaría mientras el usuario tiene abierto el menú de una opinión.
+  Future<List<Review>>? _reviewsFuture;
+
+  /// Reseñas de esta hueca, en orden aleatorio, sin las de los usuarios bloqueados
+  Future<List<Review>> _loadVisibleReviews() async {
+    final reviews = await ref.read(huecaRepositoryProvider).getReviews(_currentHueca.id);
+    var visible = reviews;
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) {
+      try {
+        final blocked = await ref.read(reviewModerationRepositoryProvider).blockedIds(uid);
+        visible = ReviewModerationRepository.visibleReviews(reviews, blocked);
+      } catch (e) {
+        // Si falla la lista de bloqueados, las opiniones igual se muestran
+        debugPrint('No se pudieron cargar los usuarios bloqueados: $e');
+      }
+    }
+    return List.of(visible)..shuffle();
+  }
+
+  /// Denunciar y bloquear exigen una cuenta: sin ella, se le pide iniciar sesión
+  String? _uidOrAskLogin(bool isEn) {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid != null) return uid;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(isEn ? 'Sign in to do this.' : 'Inicia sesión para hacer esto.'),
+        action: SnackBarAction(
+          label: isEn ? 'Sign in' : 'Iniciar sesión',
+          onPressed: () => context.push('/login'),
+        ),
+      ),
+    );
+    return null;
+  }
+
+  Future<void> _reportReview(Review r) async {
+    final isEn = ref.read(settingsProvider).language == 'en';
+    final uid = _uidOrAskLogin(isEn);
+    if (uid == null) return;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(isEn ? 'Why are you reporting this review?' : '¿Por qué denuncias esta opinión?'),
+        children: ReviewReport.reasons.entries
+            .map((e) => SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, e.key),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(isEn ? e.value.$2 : e.value.$1),
+                  ),
+                ))
+            .toList(),
+      ),
+    );
+    if (reason == null || !mounted) return;
+    String message;
+    try {
+      await ref.read(reviewModerationRepositoryProvider).report(review: r, reporterId: uid, reason: reason);
+      message = isEn ? 'Thanks. We will review this report.' : 'Gracias. Revisaremos tu denuncia.';
+    } on FirebaseException catch (e) {
+      // Una denuncia repetida choca con las reglas: la primera ya está registrada
+      message = e.code == 'permission-denied'
+          ? (isEn ? 'You already reported this review.' : 'Ya denunciaste esta opinión.')
+          : (isEn ? 'Could not send the report. Try again.' : 'No se pudo enviar la denuncia. Intenta de nuevo.');
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
+  Future<void> _blockReviewAuthor(Review r) async {
+    final isEn = ref.read(settingsProvider).language == 'en';
+    final uid = _uidOrAskLogin(isEn);
+    if (uid == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isEn ? 'Block ${r.userName}?' : '¿Bloquear a ${r.userName}?'),
+        content: Text(isEn
+            ? 'You will no longer see their reviews. You can undo this in Edit profile.'
+            : 'Ya no verás sus opiniones. Puedes deshacerlo en Editar perfil.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(isEn ? 'Cancel' : 'Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(isEn ? 'Block' : 'Bloquear'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref.read(reviewModerationRepositoryProvider).block(uid: uid, blockedId: r.userId, name: r.userName);
+      if (!mounted) return;
+      setState(() => _reviewsFuture = null); // Vuelve a cargar las opiniones sin las de esta persona
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isEn ? 'User blocked.' : 'Usuario bloqueado.')),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(isEn ? 'Could not block the user. Try again.' : 'No se pudo bloquear. Intenta de nuevo.')),
+        );
+      }
+    }
+  }
+
   Widget _buildReviewItem(Review r) {
+    final isEn = ref.read(settingsProvider).language == 'en';
+    final isMine = r.userId == FirebaseAuth.instance.currentUser?.uid;
     return Container(
       margin: EdgeInsets.only(bottom: 12),
       padding: EdgeInsets.all(12),
@@ -1924,6 +2034,23 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
                   ),
                 ),
               ),
+              if (!isMine)
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.more_vert, size: 18),
+                  tooltip: isEn ? 'Options' : 'Opciones',
+                  padding: EdgeInsets.zero,
+                  onSelected: (action) {
+                    if (action == 'report') {
+                      _reportReview(r);
+                    } else {
+                      _blockReviewAuthor(r);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'report', child: Text(isEn ? 'Report review' : 'Denunciar opinión')),
+                    PopupMenuItem(value: 'block', child: Text(isEn ? 'Block user' : 'Bloquear usuario')),
+                  ],
+                ),
             ],
           ),
           if (r.comment.isNotEmpty) ...[

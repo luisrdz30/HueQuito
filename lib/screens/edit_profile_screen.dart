@@ -10,6 +10,7 @@ import 'package:hue_quito/utils/auth_utils.dart';
 import 'package:hue_quito/utils/image_picker_helper.dart';
 import 'package:hue_quito/utils/account_deletion.dart';
 import 'package:hue_quito/providers/settings_provider.dart';
+import 'package:hue_quito/repositories/review_moderation_repository.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -128,6 +129,64 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
+  }
+
+  Future<void> _showBlockedUsers() async {
+    final isEn = ref.read(settingsProvider).language == 'en';
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    final repo = ref.read(reviewModerationRepositoryProvider);
+    List<BlockedUser> blocked;
+    try {
+      blocked = await repo.blockedUsers(uid);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(isEn ? 'Could not load the list.' : 'No se pudo cargar la lista.')),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text(isEn ? 'Blocked users' : 'Usuarios bloqueados'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: blocked.isEmpty
+                ? Text(isEn ? 'You have not blocked anyone.' : 'No has bloqueado a nadie.')
+                : ListView(
+                    shrinkWrap: true,
+                    children: blocked
+                        .map((b) => ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(b.name.isEmpty ? (isEn ? 'User' : 'Usuario') : b.name),
+                              trailing: TextButton(
+                                child: Text(isEn ? 'Unblock' : 'Desbloquear'),
+                                onPressed: () async {
+                                  try {
+                                    await repo.unblock(uid: uid, blockedId: b.id);
+                                    setDialogState(() => blocked = blocked.where((x) => x.id != b.id).toList());
+                                  } catch (e) {
+                                    debugPrint('No se pudo desbloquear: $e');
+                                  }
+                                },
+                              ),
+                            ))
+                        .toList(),
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(isEn ? 'Close' : 'Cerrar'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _deleteAccount() async {
@@ -254,6 +313,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               leading: const Icon(Icons.lock_reset, color: AppTheme.primary),
               title: Text(isEn ? 'Reset Password' : 'Restablecer Contraseña'),
               onTap: _resetPassword,
+            ),
+            ListTile(
+              leading: const Icon(Icons.block, color: AppTheme.primary),
+              title: Text(isEn ? 'Blocked users' : 'Usuarios bloqueados'),
+              onTap: _showBlockedUsers,
             ),
             ListTile(
               leading: const Icon(Icons.delete_forever, color: Colors.red),
