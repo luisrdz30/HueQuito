@@ -304,30 +304,6 @@ class SubscriptionRepository {
     }
   }
 
-  /// Suma los sellos entregados por la hueca. Si con ellos llega a la meta gratuita,
-  /// guarda (una sola vez) la fecha de inicio del periodo de gracia.
-  Future<void> registerStampsGiven(String huecaId, int stamps) async {
-    final settings = await getSettings();
-    final docRef = firestore.collection('huecas').doc(huecaId);
-    await firestore.runTransaction((tx) async {
-      final snap = await tx.get(docRef);
-      final data = snap.data() ?? <String, dynamic>{};
-      final metrics = data['metrics'] is Map ? data['metrics'] as Map : const {};
-      final sub = data['subscription'] is Map ? data['subscription'] as Map : const {};
-      final current = (metrics['stampsGiven'] as num?)?.toInt() ?? 0;
-      final status = sub['status']?.toString();
-
-      final update = <String, dynamic>{'metrics.stampsGiven': FieldValue.increment(stamps)};
-      if (current + stamps >= settings.freeTierMaxStamps &&
-          sub['gracePeriodStartDate'] == null &&
-          status != 'active' &&
-          status != 'under_review') {
-        update['subscription.gracePeriodStartDate'] = FieldValue.serverTimestamp();
-      }
-      tx.update(docRef, update);
-    });
-  }
-
   /// Sube un comprobante de transferencia y pasa el estado a 'under_review'
   Future<void> submitPaymentReceipt({
     required String huecaId,

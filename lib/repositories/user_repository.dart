@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hue_quito/repositories/route_repository.dart';
+import 'package:hue_quito/services/loyalty_service.dart';
 
 class UserModel {
   final String uid;
@@ -911,35 +912,24 @@ class UserRepository {
         final guestData = Map<String, dynamic>.from(jsonDecode(str));
         final userGamification = Map<String, dynamic>.from(userData['gamification'] ?? {});
 
-        // 1. Fusionar sellos por hueca
-        final guestStamps = Map<String, dynamic>.from(guestData['huecaStamps'] ?? {});
-        final userStamps = Map<String, dynamic>.from(userGamification['huecaStamps'] ?? {});
-        guestStamps.forEach((k, v) {
-          final current = (userStamps[k] as num?)?.toInt() ?? 0;
-          final guestCount = (v as num?)?.toInt() ?? 0;
-          userStamps[k] = current + guestCount;
-        });
+        // 1. Los sellos los pasa el servidor; lo guardado en el teléfono no cuenta como prueba.
+        //    Si falla, los datos del invitado se conservan para reintentar en el próximo inicio.
+        await LoyaltyService.migrateGuestStamps();
 
         // 2. Fusionar cromos secretos
         final guestStickers = List<dynamic>.from(guestData['collectedStickers'] ?? []);
         final userStickers = Set<dynamic>.from(userGamification['collectedStickers'] ?? []);
         userStickers.addAll(guestStickers);
 
-        // 3. Fusionar puntos y sellos totales
+        // 3. Puntos de cromos (10 por sello ya los sumó el servidor)
         final guestPoints = (guestData['points'] as num?)?.toInt() ?? 0;
-        final userPoints = (userGamification['points'] as num?)?.toInt() ?? 0;
         final guestTotalStamps = (guestData['totalStamps'] as num?)?.toInt() ?? 0;
-        final userTotalStamps = (userGamification['totalStamps'] as num?)?.toInt() ?? 0;
-        final guestRewards = (guestData['rewardsCount'] as num?)?.toInt() ?? 0;
-        final userRewards = (userGamification['rewardsCount'] as num?)?.toInt() ?? 0;
+        final stickerPoints = guestPoints - guestTotalStamps * 10;
 
-        userGamification['huecaStamps'] = userStamps;
-        userGamification['collectedStickers'] = userStickers.toList();
-        userGamification['points'] = userPoints + guestPoints;
-        userGamification['totalStamps'] = userTotalStamps + guestTotalStamps;
-        userGamification['rewardsCount'] = userRewards + guestRewards;
-
-        await docRef.update({'gamification': userGamification});
+        await docRef.update({
+          'gamification.collectedStickers': userStickers.toList(),
+          if (stickerPoints > 0) 'gamification.points': FieldValue.increment(stickerPoints),
+        });
         await prefs.remove('guest_gamification');
       }
 
@@ -986,26 +976,7 @@ class UserRepository {
   }
 
   /// Sellos que se ganan al completar todos los cromos de una zona
+  /// (los entrega la función reclamarPremioZona, ver LoyaltyService).
   static const int zonePrizeStamps = 4;
-
-  /// Premio de zona: suma [zonePrizeStamps] a la cartilla de una hueca de esa zona.
-  /// Se reclama una sola vez por zona. No cuenta para los sellos que la hueca entregó
-  /// (su plan gratuito) porque no salen de un QR suyo.
-  Future<void> claimZonePrize({required String uid, required String sector, required String huecaId}) async {
-    final docRef = _db.collection('users').doc(uid);
-    await _db.runTransaction((tx) async {
-      final doc = await tx.get(docRef);
-      final gamification = Map<String, dynamic>.from(doc.data()?['gamification'] ?? {});
-      final prizes = Map<String, dynamic>.from(gamification['zonePrizes'] ?? {});
-      if (prizes.containsKey(sector)) throw StateError('Ya reclamaste el premio de esta zona');
-
-      final stamps = Map<String, dynamic>.from(gamification['huecaStamps'] ?? {});
-      stamps[huecaId] = ((stamps[huecaId] as num?)?.toInt() ?? 0) + zonePrizeStamps;
-      prizes[sector] = {'huecaId': huecaId, 'claimedAt': Timestamp.now()};
-      gamification['huecaStamps'] = stamps;
-      gamification['zonePrizes'] = prizes;
-      tx.update(docRef, {'gamification': gamification});
-    });
-  }
 
 }

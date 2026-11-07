@@ -1,9 +1,10 @@
 // Cloud Functions de HueQuito: publicación de avisos con límite diario y envío push (FCM).
 const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
-const { getFirestore, FieldValue, Timestamp } = require('firebase-admin/firestore');
+const { getFirestore, FieldValue, FieldPath, Timestamp } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
 
 admin.initializeApp();
@@ -159,7 +160,8 @@ exports.canjearPremio = onDocumentUpdated('reward_claims/{id}', async (event) =>
     const gamification = { ...(userSnap.get('gamification') || {}) };
     const sellos = { ...(gamification.huecaStamps || {}) };
     const actuales = Number(sellos[claim.huecaId] || 0);
-    if (actuales < requeridos) {
+    // !(a >= b) en vez de a < b: un valor que no sea número (NaN) también se rechaza
+    if (!Number.isFinite(requeridos) || requeridos <= 0 || !(actuales >= requeridos)) {
       return rechazar(`Faltan sellos: tiene ${actuales} de ${requeridos}.`);
     }
 
@@ -184,6 +186,242 @@ exports.canjearPremio = onDocumentUpdated('reward_claims/{id}', async (event) =>
       redeemedAt: FieldValue.serverTimestamp(),
     });
   });
+});
+
+// ---------------------------------------------------------------------------
+// Sellos: solo el servidor los entrega. Las reglas no dejan que la app escriba
+// huecaStamps, totalStamps, rewardsCount ni zonePrizes.
+// ---------------------------------------------------------------------------
+
+const QR_VIGENCIA_MS = 10 * 60 * 1000;
+const SELLOS_PREMIO_ZONA = 4;
+const META_GRATIS_POR_DEFECTO = 100;
+const ZONAS_QUITO = ['Centro', 'Norte', 'Sur', 'Valles'];
+const ID_SEGURO = /^[A-Za-z0-9_.:-]{1,200}$/;
+const CLAVE_INVITADO = /^[A-Za-z0-9_-]{32,128}$/;
+
+function exigirId(valor, campo) {
+  const id = typeof valor === 'string' ? valor.trim() : '';
+  if (!ID_SEGURO.test(id)) throw new HttpsError('invalid-argument', `${campo} no es válido.`);
+  return id;
+}
+
+function exigirClaveInvitado(valor) {
+  const clave = typeof valor === 'string' ? valor : '';
+  if (!CLAVE_INVITADO.test(clave)) throw new HttpsError('invalid-argument', 'La clave de invitado no es válida.');
+  return clave;
+}
+
+// Hueca publicada: misma lógica que Hueca.fromFirestore en la app
+function huecaHabilitada(data) {
+  const activa = data.isActive === true || data.isActive === 'true';
+  const confirmada = data.isSectorConfirmed !== undefined ? data.isSectorConfirmed === true : activa;
+  return activa && confirmada;
+}
+
+function nombreSucursal(hueca, branchId) {
+  const sucursales = Array.isArray(hueca.branches) ? hueca.branches : [];
+  const sucursal = sucursales.find((b) => b && b.id === branchId);
+  return (sucursal && typeof sucursal.name === 'string' && sucursal.name) || 'Matriz Principal';
+}
+
+/**
+ * Canjea un QR de sellos. El servidor decide todo con lo que emitió el negocio:
+ * hueca, sucursal y sellos no se leen de lo que manda la app. Sin sesión se guarda
+ * a nombre de una clave de invitado y se pasa a la cuenta al iniciar sesión.
+ */
+exports.canjearQrSellos = onCall(async (request) => {
+  const token = exigirId(request.data?.token, 'El código');
+  const uid = request.auth?.uid || null;
+  const claveInvitado = uid ? null : exigirClaveInvitado(request.data?.guestKey);
+
+  const emitidoRef = db.collection('issued_qr_tokens').doc(token);
+  const previo = await emitidoRef.get();
+  if (!previo.exists) throw new HttpsError('not-found', 'Código QR no válido.');
+  const huecaId = previo.get('huecaId');
+  if (await suscripcionVencida(huecaId)) {
+    throw new HttpsError('failed-precondition', 'suspendida');
+  }
+
+  return db.runTransaction(async (tx) => {
+    const canjeRef = db.collection('redeemed_qr_tokens').doc(token);
+    const huecaRef = db.collection('huecas').doc(huecaId);
+    const ajustesRef = db.collection('settings').doc('subscription');
+    const userRef = uid ? db.collection('users').doc(uid) : null;
+    const lecturas = [tx.get(emitidoRef), tx.get(canjeRef), tx.get(huecaRef), tx.get(ajustesRef)];
+    if (userRef) lecturas.push(tx.get(userRef));
+    const [emitido, canje, huecaSnap, ajustes, userSnap] = await Promise.all(lecturas);
+
+    if (!emitido.exists) throw new HttpsError('not-found', 'Código QR no válido.');
+    if (canje.exists) throw new HttpsError('already-exists', 'Este código QR ya fue utilizado.');
+    const creado = emitido.get('createdAt');
+    if (!creado || Date.now() > creado.toMillis() + QR_VIGENCIA_MS) {
+      throw new HttpsError('deadline-exceeded', 'Este código QR venció.');
+    }
+    if (!huecaSnap.exists || !huecaHabilitada(huecaSnap.data())) {
+      throw new HttpsError('failed-precondition', 'sin-confirmar');
+    }
+    if (userRef && !userSnap.exists) throw new HttpsError('not-found', 'No se encontró tu perfil.');
+
+    const sellos = emitido.get('points');
+    if (!Number.isInteger(sellos) || sellos < 1 || sellos > 10) {
+      throw new HttpsError('failed-precondition', 'Código QR no válido.');
+    }
+    const hueca = huecaSnap.data();
+    const branchId = typeof emitido.get('branchId') === 'string' ? emitido.get('branchId') : 'matriz';
+    const branchName = nombreSucursal(hueca, branchId);
+
+    tx.set(canjeRef, {
+      token,
+      huecaId,
+      branchId,
+      branchName,
+      points: sellos,
+      redeemedBy: uid || 'guest_local',
+      ...(claveInvitado ? { guestKey: claveInvitado, claimedBy: null } : {}),
+      redeemedAt: FieldValue.serverTimestamp(),
+    });
+
+    if (userRef) {
+      tx.update(
+        userRef,
+        new FieldPath('gamification', 'huecaStamps', huecaId), FieldValue.increment(sellos),
+        new FieldPath('gamification', 'totalStamps'), FieldValue.increment(sellos),
+        new FieldPath('gamification', 'points'), FieldValue.increment(sellos * 10),
+      );
+    }
+
+    tx.set(huecaRef.collection('stamp_history').doc(), {
+      userId: uid || 'guest_local',
+      stamps: sellos,
+      branchId,
+      branchName,
+      date: FieldValue.serverTimestamp(),
+    });
+
+    // Sellos entregados por la hueca y, si llega a la meta gratis, inicio de la gracia
+    const metrica = { 'metrics.stampsGiven': FieldValue.increment(sellos) };
+    const entregados = Number(hueca.metrics?.stampsGiven) || 0;
+    const meta = Number(ajustes.exists && ajustes.get('freeTierMaxStamps')) || META_GRATIS_POR_DEFECTO;
+    const sub = hueca.subscription || {};
+    if (entregados + sellos >= meta && !sub.gracePeriodStartDate &&
+        sub.status !== 'active' && sub.status !== 'under_review') {
+      metrica['subscription.gracePeriodStartDate'] = FieldValue.serverTimestamp();
+    }
+    tx.update(huecaRef, metrica);
+
+    return { huecaId, branchId, branchName, points: sellos };
+  });
+});
+
+/**
+ * Al iniciar sesión, pasa a la cuenta los sellos que el servidor registró con la
+ * clave de invitado de ese teléfono. Lo guardado en el celular no cuenta como prueba.
+ */
+exports.migrarSellosInvitado = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const clave = exigirClaveInvitado(request.data?.guestKey);
+  const userRef = db.collection('users').doc(uid);
+  const consulta = db.collection('redeemed_qr_tokens').where('guestKey', '==', clave).limit(200);
+
+  return db.runTransaction(async (tx) => {
+    const [userSnap, canjes] = await Promise.all([tx.get(userRef), tx.get(consulta)]);
+    if (!userSnap.exists) throw new HttpsError('not-found', 'No se encontró tu perfil.');
+
+    const porHueca = new Map();
+    let total = 0;
+    for (const canje of canjes.docs) {
+      if (canje.get('claimedBy')) continue;
+      const sellos = canje.get('points');
+      if (!Number.isInteger(sellos) || sellos < 1) continue;
+      porHueca.set(canje.get('huecaId'), (porHueca.get(canje.get('huecaId')) || 0) + sellos);
+      total += sellos;
+      tx.update(canje.ref, { claimedBy: uid, claimedAt: FieldValue.serverTimestamp() });
+    }
+    if (total === 0) return { stamps: 0 };
+
+    const cambios = [
+      new FieldPath('gamification', 'totalStamps'), FieldValue.increment(total),
+      new FieldPath('gamification', 'points'), FieldValue.increment(total * 10),
+    ];
+    for (const [huecaId, sellos] of porHueca) {
+      cambios.push(new FieldPath('gamification', 'huecaStamps', huecaId), FieldValue.increment(sellos));
+    }
+    tx.update(userRef, ...cambios);
+    return { stamps: total };
+  });
+});
+
+// Misma lógica que normalizeQuitoZone() en lib/models/quito_zones.dart
+function normalizarZona(texto) {
+  const s = String(texto || '').toLowerCase().trim()
+    .replace(/á/g, 'a').replace(/é/g, 'e').replace(/í/g, 'i')
+    .replace(/ó/g, 'o').replace(/ú/g, 'u').replace(/ñ/g, 'n');
+  if (!s || ['todo quito', 'all quito', 'todos', 'all'].includes(s)) return null;
+  const tiene = (palabras) => palabras.some((p) => s.includes(p));
+  if (tiene(['valle', 'cumbaya', 'tumbaco', 'chillos', 'conocoto', 'sangolqui', 'san rafael',
+    'puembo', 'pifo', 'alangasi', 'amaguana', 'capelo', 'armenia', 'playa chica'])) return 'Valles';
+  if (tiene(['sur', 'villaflora', 'magdalena', 'chimbacalle', 'solanda', 'quitumbe', 'chillogallo',
+    'guamani', 'recreo', 'pintado', 'cinco esquinas', '5 esquinas', 'barrio nuevo', 'ferroviaria',
+    'la mena', 'san bartolo', 'santa rita'])) return 'Sur';
+  if (tiene(['centro', 'la ronda', 'san roque', 'san blas', 'san juan', 'la tola', 'san marcos',
+    'panecillo', 'santo domingo', 'plaza grande', 'el tejar', 'mercado central'])) return 'Centro';
+  if (tiene(['norte', 'mariscal', 'floresta', 'guapulo', 'carolina', 'inaquito', 'bellavista', 'batan',
+    'cotocollao', 'carcelen', 'calderon', 'ponceano', 'kennedy', 'pomasqui', 'rumipamba',
+    'granda centeno', 'galo plaza', 'monteserrin', 'comite', 'el inca', 'san carlos', 'mitad del mundo'])) return 'Norte';
+  return null;
+}
+
+// Misma lógica que _isHuecaStickerUnlocked() en lib/screens/album_screen.dart
+function cromoDesbloqueado(id, hueca, coleccion) {
+  if (coleccion.has(id) || coleccion.has(`${id}_matriz`)) return true;
+  if (hueca.secretSticker?.id && coleccion.has(String(hueca.secretSticker.id))) return true;
+  const sucursales = Array.isArray(hueca.branches) ? hueca.branches : [];
+  return sucursales.some((b) => b && (coleccion.has(`${id}_${b.id}`) ||
+    (b.secretSticker?.id && coleccion.has(String(b.secretSticker.id)))));
+}
+
+/**
+ * Premio de zona: una sola vez por zona, en una hueca de esa zona y con todos sus
+ * cromos completos. La lista de cromos la sigue escribiendo la app, así que este
+ * control no prueba la visita; el tope real son 4 sellos por cada una de las 4 zonas.
+ */
+exports.reclamarPremioZona = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const zona = request.data?.sector;
+  if (!ZONAS_QUITO.includes(zona)) throw new HttpsError('invalid-argument', 'La zona no es válida.');
+  const huecaId = exigirId(request.data?.huecaId, 'La hueca');
+
+  const huecas = await db.collection('huecas').get();
+  const deLaZona = huecas.docs.filter((d) => {
+    const data = d.data();
+    return huecaHabilitada(data) && (normalizarZona(data.sector) || normalizarZona(data.address) || 'Centro') === zona;
+  });
+  if (!deLaZona.some((d) => d.id === huecaId)) {
+    throw new HttpsError('failed-precondition', 'Esa hueca no pertenece a la zona.');
+  }
+
+  const userRef = db.collection('users').doc(uid);
+  await db.runTransaction(async (tx) => {
+    const userSnap = await tx.get(userRef);
+    if (!userSnap.exists) throw new HttpsError('not-found', 'No se encontró tu perfil.');
+    const gamification = userSnap.get('gamification') || {};
+    if (gamification.zonePrizes && gamification.zonePrizes[zona]) {
+      throw new HttpsError('already-exists', 'Ya reclamaste el premio de esta zona.');
+    }
+    const coleccion = new Set(Array.isArray(gamification.collectedStickers) ? gamification.collectedStickers.map(String) : []);
+    if (!deLaZona.every((d) => cromoDesbloqueado(d.id, d.data(), coleccion))) {
+      throw new HttpsError('failed-precondition', 'Aún faltan cromos de esta zona.');
+    }
+    tx.update(
+      userRef,
+      new FieldPath('gamification', 'huecaStamps', huecaId), FieldValue.increment(SELLOS_PREMIO_ZONA),
+      new FieldPath('gamification', 'zonePrizes', zona), { huecaId, claimedAt: Timestamp.now() },
+    );
+  });
+  return { stamps: SELLOS_PREMIO_ZONA };
 });
 
 /** Avisa por push al dueño cuando el admin aprueba la solicitud de su hueca. */

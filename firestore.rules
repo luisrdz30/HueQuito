@@ -169,7 +169,7 @@ service cloud.firestore {
       }
 
       match /stamp_history/{historyId} {
-        allow create: if true; // Clientes o invitados registran su sello
+        // Lo escribe la función canjearQrSellos, no la app
         allow read: if isAdmin() || isHuecaStaff(huecaId);
         allow delete: if isAdmin();
       }
@@ -202,17 +202,38 @@ service cloud.firestore {
     // 2. USUARIOS
     // =====================================================================
     match /users/{userId} {
+      // Los sellos los escriben solo las Cloud Functions, nunca la app
+      function stampField(data, field, empty) {
+        return data.get('gamification', {}).get(field, empty);
+      }
+      function startsWithoutStamps() {
+        let data = request.resource.data;
+        return stampField(data, 'huecaStamps', {}).size() == 0
+          && stampField(data, 'zonePrizes', {}).size() == 0
+          && stampField(data, 'totalStamps', 0) == 0
+          && stampField(data, 'rewardsCount', 0) == 0;
+      }
+      function stampsUnchanged() {
+        let before = resource.data;
+        let after = request.resource.data;
+        return stampField(after, 'huecaStamps', null) == stampField(before, 'huecaStamps', null)
+          && stampField(after, 'zonePrizes', null) == stampField(before, 'zonePrizes', null)
+          && stampField(after, 'totalStamps', null) == stampField(before, 'totalStamps', null)
+          && stampField(after, 'rewardsCount', null) == stampField(before, 'rewardsCount', null);
+      }
+
       allow read: if isOwner(userId) || isAdmin();
 
       // Al crear su perfil, un usuario siempre empieza como 'user' y sin hueca asignada
       allow create: if isAdmin() || (
         isOwner(userId) &&
         request.resource.data.get('role', 'user') == 'user' &&
-        !request.resource.data.keys().hasAny(['managedHuecaId', 'managedBranchId'])
+        !request.resource.data.keys().hasAny(['managedHuecaId', 'managedBranchId']) &&
+        startsWithoutStamps()
       );
 
-      allow update: if isAdmin() || (isOwner(userId) && (
-        // Cambios normales de perfil, favoritos, sellos, preferencias...
+      allow update: if isAdmin() || (isOwner(userId) && stampsUnchanged() && (
+        // Cambios normales de perfil, favoritos, cromos, preferencias...
         !changedKeys().hasAny(['role', 'managedHuecaId', 'managedBranchId']) ||
         // Renunciar al rol de negocio (vuelve a comensal)
         (request.resource.data.get('role', 'user') == 'user' &&
@@ -330,7 +351,8 @@ service cloud.firestore {
     // =====================================================================
     // QR emitidos por el negocio (uno por código, con los sellos elegidos)
     match /issued_qr_tokens/{token} {
-      allow read: if true;
+      // El token es un secreto: solo el negocio que lo emitió puede verlo
+      allow read: if isAdmin() || isHuecaStaff(resource.data.huecaId);
       allow create: if isHuecaStaff(request.resource.data.huecaId)
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.points is int
@@ -339,14 +361,12 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Los crea la función canjearQrSellos, que además entrega los sellos.
     match /redeemed_qr_tokens/{token} {
-      allow read: if true;
-      // 'create' falla si el token ya existe: no se puede reutilizar.
-      // Solo se canjean QR emitidos por esa hueca, con sus mismos sellos y con menos de 10 minutos.
-      allow create: if exists(/databases/$(database)/documents/issued_qr_tokens/$(token))
-        && get(/databases/$(database)/documents/issued_qr_tokens/$(token)).data.huecaId == request.resource.data.huecaId
-        && get(/databases/$(database)/documents/issued_qr_tokens/$(token)).data.points == request.resource.data.points
-        && request.time < get(/databases/$(database)/documents/issued_qr_tokens/$(token)).data.createdAt + duration.value(10, 'm');
+      // El negocio escucha por id cuándo se escanea su QR (el documento aún no existe).
+      // Después solo lo ve su personal: guarda quién visitó qué hueca y cuándo.
+      allow get: if isAuthenticated() && (resource == null || isHuecaStaff(resource.data.huecaId) || isAdmin());
+      allow list: if isAdmin();
       allow update, delete: if isAdmin();
     }
 

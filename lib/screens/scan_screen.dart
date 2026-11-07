@@ -9,7 +9,7 @@ import 'package:hue_quito/repositories/user_repository.dart';
 import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/repositories/subscription_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:hue_quito/services/loyalty_service.dart';
 
 class ScanScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? initialScannedDataForTesting;
@@ -282,6 +282,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         }
       }
 
+      StampRedemption? redemption;
+
       // Validación de QR de UN SOLO USO para sellos/puntos
       if (_scannedData!['type'] == 'points') {
         // Hueca suspendida por falta de pago: no puede entregar sellos
@@ -315,102 +317,15 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           return;
         }
 
-        // 1. Verificar expiración por timestamp (máx 10 minutos)
-        final timestamp = (_scannedData!['timestamp'] as num?)?.toInt();
-        if (timestamp != null) {
-          final now = DateTime.now().millisecondsSinceEpoch;
-          if (now - timestamp > 600000) {
-            closeLoadingDialog();
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(isEn
-                    ? 'This QR code has expired. Ask the store for a fresh code.'
-                    : 'Este código QR ha expirado. Pide al negocio que genere uno nuevo.'),
-                backgroundColor: Colors.amber.shade900,
-              ));
-            }
-            _resetScanner();
-            return;
-          }
-        }
-
-        // 2. Verificar en SharedPreferences local si este dispositivo ya lo canjeó
-        final prefs = await SharedPreferences.getInstance();
-        final localUsed = prefs.getStringList('redeemed_qr_tokens') ?? [];
-        if (localUsed.contains(token)) {
+        // El servidor valida el QR, lo marca como usado y entrega los sellos.
+        final currentUser = await ref.read(userRepositoryProvider).getCurrentUser();
+        try {
+          redemption = await LoyaltyService.redeemQr(token: token, signedIn: currentUser != null);
+        } catch (e) {
           closeLoadingDialog();
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(isEn
-                  ? 'This QR code has already been scanned and used.'
-                  : 'Este código QR ya fue utilizado y no puede ser usado de nuevo.'),
-              backgroundColor: Colors.red.shade700,
-            ));
-          }
-          _resetScanner();
-          return;
-        }
-
-        // 3. El QR debe haber sido emitido por la hueca; los sellos son los que eligió el negocio
-        //    (no los del JSON, que cualquiera podría editar)
-        try {
-          final issued = await FirebaseFirestore.instance.collection('issued_qr_tokens').doc(token).get();
-          final issuedData = issued.data();
-          if (!issued.exists || issuedData == null || issuedData['huecaId'] != targetHuecaId) {
-            closeLoadingDialog();
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(isEn
-                    ? 'Invalid QR code. Please request a new code from the store.'
-                    : 'Código QR no válido. Solicita al negocio generar uno nuevo.'),
-                backgroundColor: Colors.red.shade700,
-              ));
-            }
-            _resetScanner();
-            return;
-          }
-          _scannedData!['points'] = (issuedData['points'] as num?)?.toInt() ?? 1;
-        } catch (_) {
-          // Sin conexión: se sigue con el QR; las reglas validan el canje al sincronizar
-        }
-
-        // 4. Verificar en Firestore de forma atómica para que NADIE MÁS en otro teléfono pueda canjearlo
-        bool alreadyUsedInCloud = false;
-        try {
-          final tokenRef = FirebaseFirestore.instance.collection('redeemed_qr_tokens').doc(token);
-          final snap = await tokenRef.get();
-          if (snap.exists) {
-            alreadyUsedInCloud = true;
-          } else {
-            await tokenRef.set({
-              'token': token,
-              'huecaId': targetHuecaId,
-              'branchId': _scannedData!['branch_id'] ?? 'matriz',
-              'branchName': _scannedData!['branch_name'] ?? 'Matriz Principal',
-              'points': (_scannedData!['points'] as num?)?.toInt() ?? 1,
-              'redeemedBy': (await ref.read(userRepositoryProvider).getCurrentUser())?.uid ?? 'guest_local',
-              'redeemedAt': FieldValue.serverTimestamp(),
-            });
-          }
-        } catch (_) {
-          // Si no hay conexión o en tests headless, nos apoyamos en SharedPreferences
-        }
-
-        if (alreadyUsedInCloud) {
-          closeLoadingDialog();
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Row(
-                children: [
-                  const Icon(Icons.error_outline, color: Colors.white),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(isEn
-                        ? 'This QR code has already been used by someone else.'
-                        : 'Este código QR ya fue utilizado por otro cliente y ya no es válido.'),
-                  ),
-                ],
-              ),
+              content: Text(LoyaltyService.redeemErrorMessage(e, isEn: isEn)),
               backgroundColor: Colors.red.shade700,
               duration: const Duration(seconds: 4),
             ));
@@ -418,10 +333,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           _resetScanner();
           return;
         }
-
-        // Registrar en local como usado
-        localUsed.add(token);
-        await prefs.setStringList('redeemed_qr_tokens', localUsed);
       }
 
       final userRepo = ref.read(userRepositoryProvider);
@@ -430,12 +341,12 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         // Modo Invitado: Guardar localmente en el dispositivo
         final guestGamification = await UserRepository.getGuestGamification();
 
-        if (_scannedData!['type'] == 'points') {
-          final huecaId = _scannedData!['business_id'];
-          final stamps = (_scannedData!['points'] as num?)?.toInt() ?? 1;
-          final branchId = _scannedData!['branch_id'] ?? 'matriz';
-          final branchName = _scannedData!['branch_name'] ?? (isEn ? 'Main Branch' : 'Matriz Principal');
+        if (redemption != null) {
+          final huecaId = redemption.huecaId;
+          final stamps = redemption.points;
+          final branchName = redemption.branchName;
 
+          // Solo para mostrarlos en el teléfono: al iniciar sesión, el servidor pasa los suyos a la cuenta
           final huecaStampsMap = Map<String, dynamic>.from(guestGamification['huecaStamps'] ?? {});
           final currentStamps = (huecaStampsMap[huecaId] as num?)?.toInt() ?? 0;
           final currentPoints = (guestGamification['points'] as num?)?.toInt() ?? 0;
@@ -447,17 +358,6 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           guestGamification['totalStamps'] = currentTotal + stamps;
 
           await UserRepository.saveGuestGamification(guestGamification);
-
-          try {
-            await FirebaseFirestore.instance.collection('huecas').doc(huecaId).collection('stamp_history').add({
-              'userId': 'guest_local',
-              'stamps': stamps,
-              'branchId': branchId,
-              'branchName': branchName,
-              'date': FieldValue.serverTimestamp(),
-            });
-            await ref.read(subscriptionRepositoryProvider).registerStampsGiven(huecaId, stamps);
-          } catch (_) {}
 
           ref.invalidate(currentUserProvider);
           ref.invalidate(huecasProvider);
@@ -527,36 +427,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         return;
       }
 
-      if (_scannedData!['type'] == 'points') {
-        final huecaId = _scannedData!['business_id']?.toString().trim() ?? '';
-        final stamps = (_scannedData!['points'] as num?)?.toInt() ?? 1;
-        final branchId = _scannedData!['branch_id']?.toString().trim() ?? 'matriz';
-        final branchName = _scannedData!['branch_name'] ?? (isEn ? 'Main Branch' : 'Matriz Principal');
-        
-        final huecaStampsMap = Map<String, dynamic>.from(user.gamification['huecaStamps'] ?? {});
-        final currentStamps = (huecaStampsMap[huecaId] as num?)?.toInt() ?? 0;
-        final currentPoints = (user.gamification['points'] as num?)?.toInt() ?? 0;
-        final currentTotalStamps = ((user.gamification['totalStamps'] as num?)?.toInt() ?? 0);
-        
-        Map<String, dynamic> updatedGamification = Map.from(user.gamification);
-        huecaStampsMap[huecaId] = currentStamps + stamps;
-        updatedGamification['huecaStamps'] = huecaStampsMap;
-        updatedGamification['points'] = currentPoints + (stamps * 10);
-        updatedGamification['totalStamps'] = currentTotalStamps + stamps;
-        
-        await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-          'gamification': updatedGamification
-        });
-        
-        await FirebaseFirestore.instance.collection('huecas').doc(huecaId).collection('stamp_history').add({
-          'userId': user.uid,
-          'stamps': stamps,
-          'branchId': branchId,
-          'branchName': branchName,
-          'date': FieldValue.serverTimestamp(),
-        });
-        
-        await ref.read(subscriptionRepositoryProvider).registerStampsGiven(huecaId, stamps);
+      if (redemption != null) {
+        final branchName = redemption.branchName;
 
         // Refrescar estado Riverpod de inmediato para Mi Álbum y Perfil
         ref.invalidate(currentUserProvider);
@@ -580,21 +452,16 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
         
         final stickerKey = '${huecaId}_$branchId';
         final secret = _scannedData!['secret']?.toString().trim() ?? '';
-        final currentPoints = (user.gamification['points'] as num?)?.toInt() ?? 0;
-        
-        Map<String, dynamic> updatedGamification = Map.from(user.gamification);
+
         List<dynamic> collected = List.from(user.gamification['collectedStickers'] ?? []);
         bool isNew = !collected.contains(stickerKey) && (huecaId.isEmpty || !collected.contains(huecaId));
-        if (isNew) {
-          updatedGamification['points'] = currentPoints + 50; // +50 bonus points
-        }
         if (!collected.contains(stickerKey)) collected.add(stickerKey);
         if (huecaId.isNotEmpty && !collected.contains(huecaId)) collected.add(huecaId);
         if (secret.isNotEmpty && !collected.contains(secret)) collected.add(secret);
-        updatedGamification['collectedStickers'] = collected;
-        
+
         await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-          'gamification': updatedGamification
+          'gamification.collectedStickers': collected,
+          if (isNew) 'gamification.points': FieldValue.increment(50), // +50 bonus points
         });
         
         if (huecaId.isNotEmpty) {

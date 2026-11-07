@@ -6,6 +6,7 @@ import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hue_quito/services/loyalty_service.dart';
 import 'package:hue_quito/theme/theme.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/screens/reward_qr_screen.dart';
@@ -1310,7 +1311,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
     if (hueca == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await ref.read(userRepositoryProvider).claimZonePrize(uid: user.uid, sector: sectorName, huecaId: hueca.id);
+      await LoyaltyService.claimZonePrize(sector: sectorName, huecaId: hueca.id);
       ref.invalidate(currentUserProvider);
       messenger.showSnackBar(SnackBar(
         content: Text(isEs
