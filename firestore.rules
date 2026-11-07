@@ -62,13 +62,28 @@ service cloud.firestore {
       return request.resource.data.get('metrics', {}).get(name, 0);
     }
 
-    // Los contadores de sellos y canjes solo pueden subir (máx. 10 sellos por escaneo).
-    // Evita que alguien los reinicie a 0 para no llegar a la fase de pago.
-    function countersAreValid() {
-      return newMetric('stampsGiven') >= oldMetric('stampsGiven') &&
-             newMetric('stampsGiven') <= oldMetric('stampsGiven') + 10 &&
-             newMetric('rewardsRedeemed') >= oldMetric('rewardsRedeemed') &&
-             newMetric('rewardsRedeemed') <= oldMetric('rewardsRedeemed') + 1;
+    // Los sellos entregados y los canjes deciden cuándo una hueca entra a la fase de pago:
+    // solo los cambian las Cloud Functions, ni el negocio ni los clientes.
+    function countersUnchanged() {
+      return newMetric('stampsGiven') == oldMetric('stampsGiven') &&
+             newMetric('rewardsRedeemed') == oldMetric('rewardsRedeemed');
+    }
+
+    // Una métrica pública sin cambios, o un entero que se mueve dentro del paso permitido
+    function metricStepValid(name, minStep, maxStep) {
+      return newMetric(name) == oldMetric(name) ||
+             (newMetric(name) is int &&
+              newMetric(name) >= oldMetric(name) + minStep &&
+              newMetric(name) <= oldMetric(name) + maxStep);
+    }
+
+    // Lo que la app actualiza fuera del panel: vistas y tours suben de a 1; favoritos, de a 1 en cada sentido
+    function publicMetricsValid(allowedKeys) {
+      return request.resource.data.get('metrics', {}).diff(resource.data.get('metrics', {}))
+               .affectedKeys().hasOnly(allowedKeys) &&
+             metricStepValid('viewCount', 1, 1) &&
+             metricStepValid('routeAdditions', 1, 1) &&
+             metricStepValid('favoriteCount', -1, 1);
     }
 
     function ratingInRange() {
@@ -90,46 +105,6 @@ service cloud.firestore {
                .affectedKeys().hasOnly(['status', 'monthlyPrice', 'lastReceipt']);
     }
 
-    // Ajustes globales de suscripción (meta de sellos gratis y días de gracia)
-    function subSettings() {
-      return exists(/databases/$(database)/documents/settings/subscription)
-        ? get(/databases/$(database)/documents/settings/subscription).data
-        : {};
-    }
-
-    function graceDays() {
-      return subSettings().get('gracePeriodDays', 7);
-    }
-
-    // Gracia vencida sin pago (misma lógica que evaluateHuecaSubscription en la app)
-    function subscriptionExpired() {
-      let sub = resource.data.get('subscription', {});
-      let status = sub.get('status', '');
-      let graceStart = sub.get('gracePeriodStartDate', null);
-      let cutoff = sub.get('nextCutoffDate', null);
-      return status == 'suspended' ||
-        (status == 'active' && cutoff is timestamp &&
-         request.time > cutoff + duration.value(graceDays(), 'd')) ||
-        (status != 'active' && status != 'under_review' && graceStart is timestamp &&
-         request.time > graceStart + duration.value(graceDays(), 'd'));
-    }
-
-    // Una hueca con la gracia vencida no puede sumar sellos
-    function stampsAllowed() {
-      return newMetric('stampsGiven') == oldMetric('stampsGiven') || !subscriptionExpired();
-    }
-
-    // Al llegar a la meta de sellos gratis se guarda UNA vez el inicio de la gracia,
-    // siempre con la hora del servidor (nadie puede adelantarla ni reiniciarla)
-    function isGraceStartRecord() {
-      let oldSub = resource.data.get('subscription', {});
-      let newSub = request.resource.data.get('subscription', {});
-      return newSub.diff(oldSub).affectedKeys().hasOnly(['gracePeriodStartDate']) &&
-        oldSub.get('gracePeriodStartDate', null) == null &&
-        newSub.get('gracePeriodStartDate', null) == request.time &&
-        newMetric('stampsGiven') >= subSettings().get('freeTierMaxStamps', 100);
-    }
-
     // =====================================================================
     // 1. HUECAS
     // =====================================================================
@@ -142,22 +117,17 @@ service cloud.firestore {
         || (isHuecaStaff(huecaId)
             && !changedKeys().hasAny(['isActive', 'isSectorConfirmed'])
             && (!changedKeys().hasAny(['ownerId']) || (isHuecaOwner(huecaId) && request.resource.data.ownerId == ''))
-            && (!changedKeys().hasAny(['subscription']) || isValidReceiptSubmission() || isGraceStartRecord())
-            && countersAreValid()
-            && stampsAllowed()
+            && (!changedKeys().hasAny(['subscription']) || isValidReceiptSubmission())
+            && countersUnchanged()
             && (!changedKeys().hasAny(['rating', 'reviewCount']) || ratingInRange()))
-        // Comensales autenticados: métricas y recálculo de calificación al opinar
+        // Comensales autenticados: vistas, tours, favoritos y recálculo de calificación al opinar
         || (isAuthenticated()
-            && changedKeys().hasOnly(['metrics', 'rating', 'reviewCount', 'updatedAt', 'subscription'])
-            && (!changedKeys().hasAny(['subscription']) || isGraceStartRecord())
-            && countersAreValid()
-            && stampsAllowed()
+            && changedKeys().hasOnly(['metrics', 'rating', 'reviewCount', 'updatedAt'])
+            && publicMetricsValid(['viewCount', 'routeAdditions', 'favoriteCount'])
             && ratingIsValid())
-        // Invitados: solo métricas (vistas, sellos y canjes en modo invitado)
-        || (changedKeys().hasOnly(['metrics', 'updatedAt', 'subscription'])
-            && (!changedKeys().hasAny(['subscription']) || isGraceStartRecord())
-            && countersAreValid()
-            && stampsAllowed());
+        // Invitados: vistas y tours
+        || (changedKeys().hasOnly(['metrics', 'updatedAt'])
+            && publicMetricsValid(['viewCount', 'routeAdditions']));
 
       // Reseñas: una por usuario (el ID del documento es el UID del autor)
       match /reviews/{reviewId} {
