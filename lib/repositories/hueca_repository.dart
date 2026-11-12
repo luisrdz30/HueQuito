@@ -876,6 +876,16 @@ class HuecaRepository {
     });
   }
 
+  /// Escucha una sola hueca para que su ficha abierta muestre al momento lo que cambie el dueño.
+  Stream<Hueca> watchHueca(String huecaId) {
+    return _db
+        .collection('huecas')
+        .doc(huecaId)
+        .snapshots()
+        .where((doc) => doc.exists)
+        .map((doc) => Hueca.fromFirestore(doc));
+  }
+
   /// ADMIN: Activar o desactivar hueca (visibilidad en la app) con soporte para documentId, dataId y nombre
   Future<void> toggleHuecaActive(String huecaId, bool isActive, {String? huecaName}) async {
     final cleanId = huecaId.trim();

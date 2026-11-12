@@ -112,12 +112,18 @@ class HueQuitoApp extends ConsumerWidget {
       highContrastDarkTheme: AppTheme.highContrastDarkTheme,
       builder: (context, child) {
         return NotificationWatcher(
-          child: MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScaleFactor),
-              highContrast: settings.isHighContrast,
+          // Tocar fuera de un campo de texto lo suelta y cierra el teclado. En la web, si no se
+          // suelta, el navegador esconde el teclado pero la app sigue reservándole media pantalla.
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(textScaleFactor),
+                highContrast: settings.isHighContrast,
+              ),
+              child: child!,
             ),
-            child: child!,
           ),
         );
       },

@@ -6,8 +6,8 @@ import 'package:hue_quito/repositories/subscription_repository.dart';
 void main() {
   group('Fase 2 - errores de datos', () {
     test('La meta gratuita por defecto es de 100 sellos', () {
-      expect(const SubscriptionSettings().freeTierMaxStamps, equals(100));
-      expect(SubscriptionSettings.fromMap({}).freeTierMaxStamps, equals(100));
+      expect(const SubscriptionSettings().freeTierMaxStamps, equals(50));
+      expect(SubscriptionSettings.fromMap({}).freeTierMaxStamps, equals(50));
     });
 
     test('Sucursal sin id guardado obtiene un id estable entre lecturas', () {

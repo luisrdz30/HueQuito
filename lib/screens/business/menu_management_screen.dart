@@ -645,9 +645,9 @@ class _BusinessMenuScreenState extends ConsumerState<BusinessMenuScreen> {
         actions: [
           if (isOwner) ...[
             if (_menuItems.length > 1 && !_isAiProcessing)
-              IconButton(
-                icon: Icon(Icons.auto_awesome, color: AppTheme.primary),
-                tooltip: 'Organizar por categorías con IA',
+              TextButton.icon(
+                icon: Icon(Icons.auto_awesome, color: AppTheme.primary, size: 18),
+                label: Text('Ordenar con IA', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w600)),
                 onPressed: _organizeMenuWithAi,
               ),
             IconButton(

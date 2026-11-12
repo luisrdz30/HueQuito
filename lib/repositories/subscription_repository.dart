@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/repositories/hueca_repository.dart';
 
+/// Sellos gratis si el admin todavía no guardó otro valor (igual que en las Cloud Functions).
+const int kDefaultFreeTierMaxStamps = 50;
+
 /// Configuración global de suscripciones para las huecas
 class SubscriptionSettings {
   final double monthlyPrice;
@@ -16,7 +19,7 @@ class SubscriptionSettings {
 
   const SubscriptionSettings({
     this.monthlyPrice = 9.99,
-    this.freeTierMaxStamps = 100,
+    this.freeTierMaxStamps = kDefaultFreeTierMaxStamps,
     this.gracePeriodDays = 7,
     this.bankName = 'Banco Pichincha',
     this.accountType = 'Cuenta de ahorros',
@@ -30,7 +33,7 @@ class SubscriptionSettings {
     if (data == null) return const SubscriptionSettings();
     return SubscriptionSettings(
       monthlyPrice: (data['monthlyPrice'] as num?)?.toDouble() ?? 9.99,
-      freeTierMaxStamps: (data['freeTierMaxStamps'] as num?)?.toInt() ?? 100,
+      freeTierMaxStamps: (data['freeTierMaxStamps'] as num?)?.toInt() ?? kDefaultFreeTierMaxStamps,
       gracePeriodDays: (data['gracePeriodDays'] as num?)?.toInt() ?? 7,
       bankName: data['bankName']?.toString() ?? 'Banco Pichincha',
       accountType: data['accountType']?.toString() ?? 'Cuenta de ahorros',

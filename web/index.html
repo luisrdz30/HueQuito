@@ -38,6 +38,32 @@
         location.reload();
       });
     }
+
+    // Al cerrarse el teclado del celular, algunos navegadores (sobre todo Safari en iPhone) no
+    // devuelven la pantalla a su tamaño y la app queda partida a la mitad. Aquí se fuerza a que
+    // la app vuelva a medir la pantalla cuando el teclado ya se fue.
+    (function () {
+      var vv = window.visualViewport;
+      var maxAlto = vv ? vv.height : window.innerHeight;
+      function remedir() {
+        window.scrollTo(0, 0);
+        window.dispatchEvent(new Event('resize'));
+      }
+      document.addEventListener('focusout', function () {
+        setTimeout(remedir, 150);
+        setTimeout(remedir, 500);
+      });
+      if (vv) {
+        vv.addEventListener('resize', function () {
+          if (vv.height > maxAlto) maxAlto = vv.height;
+          // el teclado se cerró: la vista volvió (casi) a su alto completo
+          if (vv.height >= maxAlto * 0.9) remedir();
+        });
+      }
+      window.addEventListener('orientationchange', function () {
+        maxAlto = 0;
+      });
+    })();
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

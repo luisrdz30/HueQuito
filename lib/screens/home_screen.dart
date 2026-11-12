@@ -13,6 +13,7 @@ import 'package:hue_quito/repositories/user_repository.dart';
 import 'package:hue_quito/utils/map_navigation_helper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hue_quito/widgets/client_onboarding_dialog.dart';
+import 'package:hue_quito/widgets/ios_install_sheet.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -114,6 +115,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         await showClientOnboardingDialog(context, markAsSeen: true, lang: currentLang);
       }
     } catch (_) {}
+    // Después del tutorial, si es un iPhone en el navegador, se le explica cómo instalar la app
+    if (mounted) {
+      await maybeShowIosInstallGuide(context, isEs: ref.read(settingsProvider).language != 'en');
+    }
   }
 
   @override

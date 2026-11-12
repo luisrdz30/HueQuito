@@ -205,7 +205,32 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
     _startAutoPlay();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _recordProfileView();
+      _watchHueca();
     });
+  }
+
+  StreamSubscription<Hueca>? _huecaSub;
+
+  /// Mantiene la ficha al día: si el dueño cambia el menú o un precio, se ve sin volver a abrirla.
+  void _watchHueca() {
+    if (!mounted) return;
+    final huecaId = _currentHueca.id.trim();
+    if (huecaId.isEmpty || huecaId == 'error') return;
+    try {
+      _huecaSub = ref.read(huecaRepositoryProvider).watchHueca(huecaId).listen(
+        (hueca) {
+          if (!mounted) return;
+          final cambiaronFotos = hueca.images.length != _currentHueca.images.length;
+          setState(() => _currentHueca = hueca);
+          if (cambiaronFotos) {
+            _currentImageIndex = 0;
+            if (_imagePageController.hasClients) _imagePageController.jumpToPage(0);
+            _startAutoPlay();
+          }
+        },
+        onError: (_) {}, // sin conexión o sin permisos: se queda con los datos que ya tenía
+      );
+    } catch (_) {} // sin Firebase (pruebas): la ficha usa los datos que recibió
   }
 
   void _recordProfileView() {
@@ -220,6 +245,7 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
   @override
   void dispose() {
     _autoPlayTimer?.cancel();
+    _huecaSub?.cancel();
     _imagePageController.dispose();
     _menuSearchController.dispose();
     super.dispose();

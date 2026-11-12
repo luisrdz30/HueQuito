@@ -195,7 +195,7 @@ exports.canjearPremio = onDocumentUpdated('reward_claims/{id}', async (event) =>
 
 const QR_VIGENCIA_MS = 10 * 60 * 1000;
 const SELLOS_PREMIO_ZONA = 4;
-const META_GRATIS_POR_DEFECTO = 100;
+const META_GRATIS_POR_DEFECTO = 50;
 const ZONAS_QUITO = ['Centro', 'Norte', 'Sur', 'Valles'];
 const ID_SEGURO = /^[A-Za-z0-9_.:-]{1,200}$/;
 const CLAVE_INVITADO = /^[A-Za-z0-9_-]{32,128}$/;

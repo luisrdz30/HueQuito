@@ -236,8 +236,8 @@ class _HuecaRequestScreenState extends ConsumerState<HuecaRequestScreen> {
                   Expanded(
                     child: Text(
                       isEn
-                          ? 'Reminder: Registration and your first ${ref.watch(subscriptionSettingsProvider).value?.freeTierMaxStamps ?? 100} loyalty stamps are 100% free!'
-                          : 'Recuerda: ¡Tu registro y tus primeros ${ref.watch(subscriptionSettingsProvider).value?.freeTierMaxStamps ?? 100} sellos de fidelidad son 100% gratuitos!',
+                          ? 'Reminder: Registration and your first ${ref.watch(subscriptionSettingsProvider).value?.freeTierMaxStamps ?? kDefaultFreeTierMaxStamps} loyalty stamps are 100% free!'
+                          : 'Recuerda: ¡Tu registro y tus primeros ${ref.watch(subscriptionSettingsProvider).value?.freeTierMaxStamps ?? kDefaultFreeTierMaxStamps} sellos de fidelidad son 100% gratuitos!',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.green.shade900),
                     ),
                   ),
@@ -897,8 +897,8 @@ class _HuecaRequestScreenState extends ConsumerState<HuecaRequestScreen> {
                 Container(height: 22, width: 1, color: Colors.blueGrey.shade200),
                 Expanded(
                   child: _buildPricingMiniPill(
-                    label: isEn ? 'After 100' : 'Luego de 100',
-                    value: '$price / mes',
+                    label: isEn ? 'After $free' : 'Luego de $free',
+                    value: isEn ? '$price / month' : '$price / mes',
                     color: AppTheme.primary,
                   ),
                 ),
