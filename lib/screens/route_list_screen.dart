@@ -319,8 +319,8 @@ class _RouteListScreenState extends ConsumerState<RouteListScreen> {
           const SizedBox(height: 10),
           Text(
             isEn
-                ? 'Design your own gastronomic adventure in Quito. Answer quick cravings questions to get spots ordered by proximity, or pick your favorite huecas step by step.'
-                : 'Diseña tu propio recorrido gastronómico en Quito. Responde unas preguntas de antojo para sugerirte huecas por cercanía, o elígelas libremente parada por parada.',
+                ? 'Plan your own food tour in Quito. Let the app build it for you, or pick the huecas yourself.'
+                : 'Arma tu propio recorrido por Quito. Deja que la app lo arme por ti o elige tú las huecas.',
             style: TextStyle(
               fontSize: 13,
               height: 1.4,
@@ -335,10 +335,10 @@ class _RouteListScreenState extends ConsumerState<RouteListScreen> {
             context,
             isDark: isDark,
             emoji: '🪄',
-            title: isEn ? 'Question-guided Tour' : 'Tour Asistido por Preguntas',
+            title: isEn ? 'Build it for me' : 'Ármalo por mí',
             subtitle: isEn
-                ? 'We ask what you crave and suggest spots closest to your route.'
-                : 'Te preguntamos tus antojos y te sugerimos huecas priorizando cercanía.',
+                ? 'Tell us how many stops and what you crave, and the app builds the tour.'
+                : 'Dinos cuántas paradas y qué se te antoja, y la app arma el tour.',
             onTap: () => context.push('/tour_wizard'),
           ),
           const SizedBox(height: 12),
@@ -347,10 +347,10 @@ class _RouteListScreenState extends ConsumerState<RouteListScreen> {
             context,
             isDark: isDark,
             emoji: '🗺️',
-            title: isEn ? 'Build it My Way' : 'Armar a mi Manera',
+            title: isEn ? 'Pick from the list' : 'Elegir de la lista',
             subtitle: isEn
-                ? 'Manually select huecas, reorder stops and see total driving time.'
-                : 'Elige las huecas del catálogo, ordénalas y calcula el tiempo en auto.',
+                ? 'Search the huecas you want, add them and put them in order.'
+                : 'Busca las huecas que quieras, agrégalas y ponlas en orden.',
             onTap: () => context.push('/create_tour'),
           ),
         ],

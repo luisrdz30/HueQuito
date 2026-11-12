@@ -162,6 +162,46 @@ class TourDistanceHelper {
     return items;
   }
 
+  /// Arma un tour completo sin preguntar parada por parada.
+  ///
+  /// La primera parada es la hueca mejor calificada; las siguientes, la más cercana a la
+  /// anterior. Si hay [sector], se prefieren huecas de esa zona y, cuando se acaban, se
+  /// completa con las más cercanas de otras zonas. Los [cravings] se usan en orden, uno por
+  /// parada (y se repiten si hay más paradas que antojos); si ninguna hueca encaja con el
+  /// antojo, se toma cualquiera para no dejar la parada vacía.
+  static List<Hueca> buildAutoTour({
+    required List<Hueca> huecas,
+    required int stops,
+    String? sector,
+    List<TourCravingType> cravings = const [],
+  }) {
+    final active = huecas.where((h) => h.isActive).toList();
+    final tour = <Hueca>[];
+
+    for (var i = 0; i < stops; i++) {
+      final remaining = active.where((h) => !tour.any((t) => t.id == h.id)).toList();
+      if (remaining.isEmpty) break;
+
+      final inZone = sector == null ? remaining : remaining.where((h) => h.sector.trim() == sector).toList();
+      final pool = inZone.isNotEmpty ? inZone : remaining;
+
+      final craving = cravings.isEmpty ? TourCravingType.any : cravings[i % cravings.length];
+      final matching = pool.where((h) => matchesCraving(h, craving)).toList();
+      final candidates = matching.isNotEmpty ? matching : pool;
+
+      if (tour.isEmpty) {
+        candidates.sort((a, b) {
+          final byRating = b.rating.compareTo(a.rating);
+          return byRating != 0 ? byRating : b.reviewCount.compareTo(a.reviewCount);
+        });
+        tour.add(candidates.first);
+      } else {
+        tour.add(sortHuecasByProximity(huecas: candidates, fromHueca: tour.last).first.hueca);
+      }
+    }
+    return tour;
+  }
+
   /// Comprueba si una hueca encaja con el tipo de antojo seleccionado
   static bool matchesCraving(Hueca hueca, TourCravingType craving) {
     if (craving == TourCravingType.any) return true;

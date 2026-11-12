@@ -146,6 +146,39 @@ void main() {
     });
   });
 
+  group('Ármalo por mí', () {
+    test('Sin antojos: empieza por la mejor calificada y sigue por la más cercana', () {
+      final tour = TourDistanceHelper.buildAutoTour(
+        huecas: [sampleHueca1, sampleHueca2Close, sampleHueca3Far],
+        stops: 3,
+      );
+      expect(tour.map((h) => h.id), ['h3', 'h1', 'h2']);
+    });
+
+    test('Los antojos van en orden, uno por parada', () {
+      final tour = TourDistanceHelper.buildAutoTour(
+        huecas: [sampleHueca1, sampleHueca2Close, sampleHueca3Far],
+        stops: 2,
+        cravings: [TourCravingType.soup, TourCravingType.heavy],
+      );
+      expect(tour.map((h) => h.id), ['h1', 'h2']);
+    });
+
+    test('Prefiere la zona elegida y completa con las más cercanas de otras', () {
+      final tour = TourDistanceHelper.buildAutoTour(
+        huecas: [sampleHueca1, sampleHueca2Close, sampleHueca3Far],
+        stops: 3,
+        sector: 'Centro',
+      );
+      expect(tour.map((h) => h.id), ['h1', 'h2', 'h3']);
+    });
+
+    test('No repite huecas ni inventa paradas si no alcanzan', () {
+      final tour = TourDistanceHelper.buildAutoTour(huecas: [sampleHueca1, sampleHueca2Close], stops: 4);
+      expect(tour.map((h) => h.id).toSet().length, 2);
+    });
+  });
+
   group('Custom Tours UI Widget Tests', () {
     testWidgets('TourModeSelectionDialog renders both mode cards and options', (tester) async {
       await tester.pumpWidget(
@@ -164,13 +197,13 @@ void main() {
       await tester.tap(find.text('Open Dialog'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Crea tu Propio Tour'), findsOneWidget);
-      expect(find.text('Tour Asistido por Preguntas'), findsOneWidget);
-      expect(find.text('Armar a mi Manera'), findsOneWidget);
-      expect(find.text('⭐ Recomendado'), findsOneWidget);
+      expect(find.text('Crea tu propio tour'), findsOneWidget);
+      expect(find.text('Ármalo por mí'), findsOneWidget);
+      expect(find.text('Elegir de la lista'), findsOneWidget);
+      expect(find.text('⭐ Más fácil'), findsOneWidget);
     });
 
-    testWidgets('TourWizardScreen renders stop count selector cards and advances to Stop 1', (tester) async {
+    testWidgets('El asistente deja elegir cada parada y avanza solo al tocar una hueca', (tester) async {
       tester.view.physicalSize = const Size(1080, 2400);
       tester.view.devicePixelRatio = 2.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -188,21 +221,55 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Check Stop Count selection
-      expect(find.text('¿Cuántas huecas quieres visitar hoy?'), findsOneWidget);
-      expect(find.text('2 Huecas'), findsOneWidget);
-      expect(find.text('3 Huecas'), findsOneWidget);
-      expect(find.text('4 Huecas'), findsOneWidget);
+      // Paso único de "Ármalo por mí"
+      expect(find.text('¿Cuántas paradas?'), findsOneWidget);
+      expect(find.text('3 paradas'), findsOneWidget);
+      expect(find.text('Todo Quito'), findsOneWidget);
+      expect(find.text('Centro'), findsOneWidget);
 
-      // Tap 3 Huecas
-      await tester.tap(find.text('3 Huecas'));
+      // Elegir a mano: arranca en Todas, sin filtro de sopas
+      await tester.tap(find.text('Prefiero elegir cada parada'));
+      await tester.pumpAndSettle();
+      expect(find.text('PARADA 1 DE 3'), findsOneWidget);
+      expect(find.text('Locros de Doña María'), findsOneWidget);
+      expect(find.text('Heladería San Agustín'), findsOneWidget);
+      expect(find.text('Confirmar Parada 1 y Continuar'), findsNothing);
+
+      // Tocar una hueca pasa sola a la siguiente parada
+      await tester.tap(find.text('Locros de Doña María'));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.text('PARADA 2 DE 3'), findsOneWidget);
+    });
+
+    testWidgets('Ármalo por mí arma el tour completo y llega al resumen', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            huecasProvider.overrideWith((ref) async => [sampleHueca1, sampleHueca2Close, sampleHueca3Far]),
+          ],
+          child: const MaterialApp(home: TourWizardScreen()),
+        ),
+      );
       await tester.pumpAndSettle();
 
-      // Check step 1 question
-      expect(find.text('PARADA 1 DE 3'), findsOneWidget);
-      expect(find.text('¿Cómo arrancamos esta aventura gastronómica en Quito?'), findsOneWidget);
-      expect(find.text('🥣 Sopas y Caldos'), findsOneWidget);
-      expect(find.text('Locros de Doña María'), findsOneWidget);
+      await tester.tap(find.text('Armar mi tour'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Resumen del Tour'), findsOneWidget);
+      expect(find.text('Cambiar'), findsNWidgets(3));
+      expect(find.text('Guardar Tour en mi Perfil'), findsOneWidget);
+
+      // La mejor calificada (Heladería, 4.9) va primero; bajarla la mueve al segundo lugar
+      final titulo = tester.widget<TextField>(find.byType(TextField)).controller!.text;
+      expect(titulo, startsWith('Tour: Heladería San Agustín'));
+      await tester.tap(find.byTooltip('Bajar').first);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, startsWith('Tour: Locros de Doña María'));
     });
 
     testWidgets('TourCreatorScreen renders search bar, metrics chip and catalog with + Agregar', (tester) async {

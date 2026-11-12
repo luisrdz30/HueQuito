@@ -17,13 +17,19 @@ class TourWizardScreen extends ConsumerStatefulWidget {
 }
 
 class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
-  // Wizard state
-  int _currentStep = 0; // 0 = Choose stop count, 1..N = Choose stops, N+1 = Summary
-  int _totalStops = 3;  // Default 3 stops
+  // Paso 0 = armar rápido, 1..N = elegir cada parada a mano, N+1 = resumen
+  int _currentStep = 0;
+  int _totalStops = 3;
   final List<Hueca> _selectedHuecas = [];
-  TourCravingType _selectedCraving = TourCravingType.soup;
+  TourCravingType _selectedCraving = TourCravingType.any;
   late TextEditingController _titleController;
   bool _isSaving = false;
+
+  // "Ármalo por mí": la app arma todo el tour y se llega directo al resumen
+  bool _autoMode = true;
+  String? _zone; // null = todo Quito
+  final List<TourCravingType> _autoCravings = [];
+  bool _titleEdited = false;
 
   @override
   void initState() {
@@ -37,22 +43,65 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
     super.dispose();
   }
 
-  void _onStopCountSelected(int count) {
+  void _refreshTitle() {
+    if (_titleEdited || _selectedHuecas.isEmpty) return;
+    final first = _selectedHuecas.first.name;
+    final last = _selectedHuecas.last.name;
+    _titleController.text = 'Tour: $first a $last';
+  }
+
+  void _generateTour(bool isEn) {
+    final all = ref.read(huecasProvider).value ?? const <Hueca>[];
+    final tour = TourDistanceHelper.buildAutoTour(
+      huecas: all,
+      stops: _totalStops,
+      sector: _zone,
+      cravings: _autoCravings,
+    );
+    if (tour.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(isEn
+            ? 'There are not enough huecas yet to build a tour.'
+            : 'Todavía no hay suficientes huecas para armar un tour.'),
+      ));
+      return;
+    }
     setState(() {
-      _totalStops = count;
+      _autoMode = true;
+      _selectedHuecas
+        ..clear()
+        ..addAll(tour);
+      _totalStops = tour.length;
+      _refreshTitle();
+      _currentStep = _totalStops + 1;
+    });
+  }
+
+  void _startManual() {
+    setState(() {
+      _autoMode = false;
       _selectedHuecas.clear();
+      _selectedCraving = TourCravingType.any;
       _currentStep = 1;
-      _selectedCraving = TourCravingType.soup; // Default initial craving
     });
   }
 
   void _onHuecaSelected(Hueca hueca) {
+    final step = _currentStep;
     setState(() {
-      if (_selectedHuecas.length >= _currentStep) {
-        _selectedHuecas[_currentStep - 1] = hueca;
+      if (_selectedHuecas.length >= step) {
+        if (_selectedHuecas[step - 1].id != hueca.id) {
+          _selectedHuecas[step - 1] = hueca;
+          // Si cambió una parada anterior, las siguientes se vuelven a elegir
+          _selectedHuecas.removeRange(step, _selectedHuecas.length);
+        }
       } else {
         _selectedHuecas.add(hueca);
       }
+    });
+    // Pasa sola a la siguiente parada; la pausa deja ver el visto en la tarjeta
+    Future.delayed(const Duration(milliseconds: 250), () {
+      if (mounted && _currentStep == step) _advanceToNextStop();
     });
   }
 
@@ -62,35 +111,122 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
     if (_currentStep < _totalStops) {
       setState(() {
         _currentStep++;
-        // Pre-select smart next craving based on what was eaten
-        if (_currentStep == 2) {
-          _selectedCraving = TourCravingType.heavy;
-        } else if (_currentStep >= 3) {
-          _selectedCraving = TourCravingType.dessert;
-        }
+        _selectedCraving = TourCravingType.any;
       });
     } else {
-      // Generate default custom tour title
-      final first = _selectedHuecas.first.name;
-      final last = _selectedHuecas.last.name;
-      _titleController.text = 'Tour: $first a $last';
       setState(() {
-        _currentStep = _totalStops + 1; // Summary step
+        _refreshTitle();
+        _currentStep = _totalStops + 1;
       });
     }
   }
 
   void _goBack() {
-    if (_currentStep > 0) {
-      setState(() {
-        _currentStep--;
-        if (_currentStep > 0 && _selectedHuecas.length >= _currentStep) {
-          // Keep selection or allow changing
-        }
-      });
+    if (_currentStep > _totalStops && _autoMode) {
+      setState(() => _currentStep = 0);
+    } else if (_currentStep > 0) {
+      setState(() => _currentStep--);
     } else {
       goBack(context, fallback: '/rutas');
     }
+  }
+
+  void _moveStop(int index, int delta) {
+    final target = index + delta;
+    if (target < 0 || target >= _selectedHuecas.length) return;
+    setState(() {
+      final h = _selectedHuecas.removeAt(index);
+      _selectedHuecas.insert(target, h);
+      _refreshTitle();
+    });
+  }
+
+  Future<void> _changeStop(int index, bool isEn) async {
+    final all = ref.read(huecasProvider).value ?? const <Hueca>[];
+    final current = _selectedHuecas[index];
+    final others = all
+        .where((h) => h.isActive && h.id != current.id && !_selectedHuecas.any((s) => s.id == h.id))
+        .toList();
+    final List<HuecaDistanceItem> items;
+    if (index > 0) {
+      items = TourDistanceHelper.sortHuecasByProximity(huecas: others, fromHueca: _selectedHuecas[index - 1]);
+    } else {
+      others.sort((a, b) => b.rating.compareTo(a.rating));
+      items = others
+          .map((h) => HuecaDistanceItem(hueca: h, distanceKm: 0, drivingMinutes: 0, isClose: false))
+          .toList();
+    }
+
+    final picked = await showModalBottomSheet<Hueca>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        maxChildSize: 0.92,
+        builder: (ctx, scroll) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(
+                isEn ? 'Change stop ${index + 1}' : 'Cambiar la parada ${index + 1}',
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                index > 0
+                    ? (isEn
+                        ? 'Closest to ${_selectedHuecas[index - 1].name} first.'
+                        : 'Primero las más cerca de ${_selectedHuecas[index - 1].name}.')
+                    : (isEn ? 'Best rated first.' : 'Primero las mejor calificadas.'),
+                style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+              ),
+            ),
+            Expanded(
+              child: items.isEmpty
+                  ? Center(child: Text(isEn ? 'No other huecas available.' : 'No hay otras huecas.'))
+                  : ListView.builder(
+                      controller: scroll,
+                      itemCount: items.length,
+                      itemBuilder: (ctx, i) {
+                        final item = items[i];
+                        final h = item.hueca;
+                        final dist = index > 0 ? ' · ${TourDistanceHelper.formatDistance(item.distanceKm)}' : '';
+                        return ListTile(
+                          leading: ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: h.images.isNotEmpty
+                                ? Image.network(
+                                    webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                                    h.images.first,
+                                    width: 48,
+                                    height: 48,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) =>
+                                        Container(width: 48, height: 48, color: Colors.grey[300], child: const Icon(Icons.restaurant)),
+                                  )
+                                : Container(width: 48, height: 48, color: Colors.grey[300], child: const Icon(Icons.restaurant)),
+                          ),
+                          title: Text(h.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text('${h.sector} · ★ ${h.rating.toStringAsFixed(1)}$dist'),
+                          onTap: () => Navigator.pop(ctx, h),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedHuecas[index] = picked;
+      _refreshTitle();
+    });
   }
 
   Future<void> _saveTour({bool startNavigation = false}) async {
@@ -260,7 +396,7 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
 
   Widget _buildCurrentStep(bool isEn, bool isDark) {
     if (_currentStep == 0) {
-      return _buildStopCountStep(isEn, isDark);
+      return _buildQuickSetupStep(isEn, isDark);
     } else if (_currentStep <= _totalStops) {
       return _buildStopSelectionStep(isEn, isDark);
     } else {
@@ -269,201 +405,170 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
   }
 
   // ==========================================
-  // STEP 0: SELECT STOP COUNT (2, 3, 4)
+  // PASO 0: ÁRMALO POR MÍ
   // ==========================================
-  Widget _buildStopCountStep(bool isEn, bool isDark) {
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+  Widget _buildQuickSetupStep(bool isEn, bool isDark) {
+    final huecasAsync = ref.watch(huecasProvider);
+    final huecas = huecasAsync.value ?? const <Hueca>[];
+    final zones = huecas
+        .where((h) => h.isActive && h.sector.trim().isNotEmpty)
+        .map((h) => h.sector.trim())
+        .toSet()
+        .toList()
+      ..sort();
+    final muted = isDark ? Colors.white70 : AppTheme.textMedium;
+
+    Widget sectionTitle(String text) => Padding(
+          padding: const EdgeInsets.only(top: 22, bottom: 10),
+          child: Text(text, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+        );
+
+    Widget chip(String label, bool selected, VoidCallback onTap) => FilterChip(
+          label: Text(label),
+          selected: selected,
+          showCheckmark: false,
+          onSelected: (_) => onTap(),
+          selectedColor: AppTheme.primary.withValues(alpha: 0.18),
+          backgroundColor: isDark ? Colors.grey[800] : Colors.grey[100],
+          labelStyle: TextStyle(
+            fontSize: 13,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            color: selected ? AppTheme.primary : muted,
+          ),
+          side: BorderSide(color: selected ? AppTheme.primary : Colors.transparent),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        );
+
+    final stopOptions = [
+      (2, isEn ? '2 stops' : '2 paradas', isEn ? '~1-2 h' : '~1 a 2 h'),
+      (3, isEn ? '3 stops' : '3 paradas', isEn ? '~2-3 h' : '~2 a 3 h'),
+      (4, isEn ? '4 stops' : '4 paradas', isEn ? 'All day' : 'Todo el día'),
+    ];
+
+    return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppTheme.primary.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppTheme.primary.withValues(alpha: 0.2)),
-          ),
-          child: Row(
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             children: [
-              const Text('✨', style: TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isEn ? 'Create your custom route' : 'Crea tu circuito gastronómico',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      isEn
-                          ? 'Choose how many stops you want to make today. We will suggest matching spots in Quito ordered by proximity.'
-                          : 'Elige cuántas paradas te gustaría hacer hoy. Te sugeriremos huecas de Quito priorizando las más cercanas entre sí.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? Colors.white70 : AppTheme.textMedium,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
+              Text(
+                isEn
+                    ? 'Tell us a little and we build the tour for you. You can change any stop afterwards.'
+                    : 'Cuéntanos un poco y armamos el tour por ti. Después puedes cambiar cualquier parada.',
+                style: TextStyle(fontSize: 14, height: 1.35, color: muted),
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-
-        Text(
-          isEn ? 'How many huecas do you want to visit today?' : '¿Cuántas huecas quieres visitar hoy?',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          isEn ? 'Select the size of your food tour:' : 'Selecciona el tamaño de tu recorrido:',
-          style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : AppTheme.textMedium),
-        ),
-        const SizedBox(height: 20),
-
-        // 2 Huecas (Ruta Express)
-        _buildStopCountCard(
-          isDark: isDark,
-          count: 2,
-          emoji: '⚡',
-          badge: isEn ? 'Express Route • ~1 to 2h' : 'Ruta Express • ~1 a 2 horas',
-          title: isEn ? '2 Huecas' : '2 Huecas',
-          subtitle: isEn
-              ? 'Great for a relaxed lunch followed by dessert or specialty coffee.'
-              : 'Ideal para un buen almuerzo y su respectivo postre o café sin prisas.',
-          onTap: () => _onStopCountSelected(2),
-        ),
-        const SizedBox(height: 16),
-
-        // 3 Huecas (Ruta Clásica)
-        _buildStopCountCard(
-          isDark: isDark,
-          count: 3,
-          isRecommended: true,
-          emoji: '⭐',
-          badge: isEn ? 'Classic Route • Most Popular' : 'Ruta Clásica • Recomendada',
-          title: isEn ? '3 Huecas' : '3 Huecas',
-          subtitle: isEn
-              ? 'The authentic Quito foodie experience: warm soup, main traditional dish, and a sweet finish.'
-              : 'La experiencia completa: entrada calientita, plato fuerte y remate dulce.',
-          onTap: () => _onStopCountSelected(3),
-        ),
-        const SizedBox(height: 16),
-
-        // 4 Huecas (Tour Glotón)
-        _buildStopCountCard(
-          isDark: isDark,
-          count: 4,
-          emoji: '👑',
-          badge: isEn ? 'Foodie Master • All Day' : 'Tour Glotón • Todo el día',
-          title: isEn ? '4 Huecas' : '4 Huecas',
-          subtitle: isEn
-              ? 'An epic Quito route to taste soups, traditional dishes, artisanal ice cream, and evening street food.'
-              : 'Recorrido épico para saborear Quito de inicio a fin con amigos o familia.',
-          onTap: () => _onStopCountSelected(4),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStopCountCard({
-    required bool isDark,
-    required int count,
-    required String emoji,
-    required String badge,
-    required String title,
-    required String subtitle,
-    bool isRecommended = false,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isRecommended
-                  ? AppTheme.primary
-                  : (isDark ? Colors.grey[800]! : Colors.grey[200]!),
-              width: isRecommended ? 2.0 : 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: isRecommended
-                    ? AppTheme.primary.withValues(alpha: 0.12)
-                    : Colors.black.withValues(alpha: 0.04),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: isRecommended
-                      ? AppTheme.primary.withValues(alpha: 0.15)
-                      : (isDark ? Colors.grey[800] : Colors.grey[100]),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: Text(emoji, style: const TextStyle(fontSize: 26)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isRecommended
-                            ? AppTheme.primary.withValues(alpha: 0.12)
-                            : (isDark ? Colors.grey[800] : Colors.grey[200]),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        badge,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: isRecommended ? AppTheme.primary : (isDark ? Colors.white70 : AppTheme.textMedium),
+              sectionTitle(isEn ? 'How many stops?' : '¿Cuántas paradas?'),
+              Row(
+                children: [
+                  for (final o in stopOptions)
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: o.$1 == 4 ? 0 : 8),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => setState(() => _totalStops = o.$1),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            decoration: BoxDecoration(
+                              color: _totalStops == o.$1
+                                  ? AppTheme.primary.withValues(alpha: 0.12)
+                                  : (isDark ? const Color(0xFF1E293B) : Colors.white),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: _totalStops == o.$1
+                                    ? AppTheme.primary
+                                    : (isDark ? Colors.grey[800]! : Colors.grey[300]!),
+                                width: _totalStops == o.$1 ? 2 : 1,
+                              ),
+                            ),
+                            child: Column(
+                              children: [
+                                Text(o.$2, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                const SizedBox(height: 2),
+                                Text(o.$3, style: TextStyle(fontSize: 11, color: muted)),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      title,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.35,
-                        color: isDark ? Colors.white70 : AppTheme.textMedium,
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
-              const Icon(Icons.arrow_forward_ios_rounded, size: 16, color: Colors.grey),
+              sectionTitle(isEn ? 'Which area?' : '¿Por qué zona?'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  chip(isEn ? 'All of Quito' : 'Todo Quito', _zone == null, () => setState(() => _zone = null)),
+                  for (final z in zones) chip(z, _zone == z, () => setState(() => _zone = z)),
+                ],
+              ),
+              sectionTitle(isEn ? 'What are you craving? (optional)' : '¿Qué se te antoja? (opcional)'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final opt in _getCravingOptions(isEn).where((o) => o.type != TourCravingType.any))
+                    chip(
+                      _autoCravings.contains(opt.type)
+                          ? '${_autoCravings.indexOf(opt.type) + 1}. ${opt.label}'
+                          : opt.label,
+                      _autoCravings.contains(opt.type),
+                      () => setState(() {
+                        if (!_autoCravings.remove(opt.type)) _autoCravings.add(opt.type);
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isEn
+                    ? 'If you pick several, the stops follow the order you tapped them.'
+                    : 'Si eliges varios, las paradas van en el orden en que los tocaste.',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
             ],
           ),
         ),
-      ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, -2)),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    ),
+                    onPressed: huecasAsync.hasValue ? () => _generateTour(isEn) : null,
+                    icon: const Icon(Icons.auto_awesome, size: 20),
+                    label: Text(
+                      isEn ? 'Build my tour' : 'Armar mi tour',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _startManual,
+                  child: Text(isEn ? 'I prefer to pick each stop' : 'Prefiero elegir cada parada'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -639,7 +744,7 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
               }
 
               return ListView.builder(
-                padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 90),
+                padding: const EdgeInsets.only(left: 16, right: 16, top: 12, bottom: 24),
                 itemCount: items.length + (previousHueca != null ? 1 : 0),
                 itemBuilder: (context, index) {
                   // If second stop onwards, show an informative hint banner at index 0
@@ -690,58 +795,6 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
             },
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(child: Text('Error: $e')),
-          ),
-        ),
-
-        // Bottom Confirmation Bar
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 10,
-                offset: const Offset(0, -2),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: currentSelectedHueca != null
-                          ? AppTheme.primary
-                          : (isDark ? Colors.grey[800] : Colors.grey[300]),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    onPressed: currentSelectedHueca != null ? _advanceToNextStop : null,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          _currentStep < _totalStops
-                              ? (isEn
-                                  ? 'Confirm Stop $_currentStep & Continue'
-                                  : 'Confirmar Parada $_currentStep y Continuar')
-                              : (isEn ? 'See Tour Summary' : 'Ver Resumen del Tour'),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                        ),
-                        const SizedBox(width: 8),
-                        const Icon(Icons.arrow_forward_rounded, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ],
@@ -829,7 +882,10 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
                     children: [
                       // Proximity Badge (Rule: Closest at top with green badge, distant below)
                       if (showDistance) ...[
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -851,7 +907,9 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${TourDistanceHelper.formatDistance(item.distanceKm)} • ~${item.drivingMinutes} min en auto',
+                                    isEn
+                                        ? '${TourDistanceHelper.formatDistance(item.distanceKm)} from the last stop'
+                                        : 'A ${TourDistanceHelper.formatDistance(item.distanceKm)} de la anterior',
                                     style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.bold,
@@ -864,7 +922,6 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
                               ),
                             ),
                             if (item.isClose) ...[
-                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
@@ -962,9 +1019,12 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
   Widget _buildSummaryStep(bool isEn, bool isDark) {
     final metrics = TourDistanceHelper.calculateMetrics(_selectedHuecas);
 
-    return ListView(
-      padding: const EdgeInsets.all(20),
+    return Column(
       children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
         // Success Celebration Header
         Container(
           padding: const EdgeInsets.all(18),
@@ -1015,8 +1075,8 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
               const SizedBox(height: 12),
               Text(
                 isEn
-                    ? 'A personalized route designed around your cravings, optimized by driving proximity.'
-                    : 'Un recorrido personalizado según tus antojos, optimizado por cercanía en vehículo.',
+                    ? 'Check the stops. Tap Change to swap one, or use the arrows to reorder them.'
+                    : 'Revisa las paradas. Toca Cambiar para elegir otra hueca o usa las flechas para moverlas.',
                 style: const TextStyle(color: Colors.white, fontSize: 12, height: 1.3),
               ),
             ],
@@ -1032,6 +1092,7 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
         const SizedBox(height: 8),
         TextField(
           controller: _titleController,
+          onChanged: (_) => _titleEdited = true,
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.edit, color: AppTheme.primary, size: 20),
             filled: true,
@@ -1184,8 +1245,37 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
                               color: isDark ? Colors.white70 : AppTheme.textMedium,
                             ),
                           ),
+                          const SizedBox(height: 2),
+                          GestureDetector(
+                            onTap: () => _changeStop(index, isEn),
+                            child: Text(
+                              isEn ? 'Change' : 'Cambiar',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: isEn ? 'Move up' : 'Subir',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                          onPressed: index == 0 ? null : () => _moveStop(index, -1),
+                        ),
+                        IconButton(
+                          tooltip: isEn ? 'Move down' : 'Bajar',
+                          visualDensity: VisualDensity.compact,
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                          onPressed: isLast ? null : () => _moveStop(index, 1),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1227,14 +1317,29 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
           );
         }),
 
-        const SizedBox(height: 24),
-
-        // Action Buttons
+            ],
+          ),
+        ),
+        // Botones siempre visibles abajo
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, -2)),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.primary,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           ),
           onPressed: _isSaving ? null : () => _saveTour(startNavigation: false),
@@ -1256,12 +1361,12 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
                   ],
                 ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
 
         OutlinedButton(
           style: OutlinedButton.styleFrom(
             side: const BorderSide(color: AppTheme.primary, width: 1.8),
-            padding: const EdgeInsets.symmetric(vertical: 16),
+            padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           ),
           onPressed: _isSaving ? null : () => _saveTour(startNavigation: true),
@@ -1281,7 +1386,10 @@ class _TourWizardScreenState extends ConsumerState<TourWizardScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 30),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }

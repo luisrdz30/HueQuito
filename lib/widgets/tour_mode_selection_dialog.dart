@@ -76,14 +76,14 @@ class TourModeSelectionDialog extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isEn ? 'Create your own Tour' : 'Crea tu Propio Tour',
+                      isEn ? 'Create your own tour' : 'Crea tu propio tour',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      isEn ? 'How would you like to plan your route today?' : '¿Cómo prefieres armar tu recorrido hoy?',
+                      isEn ? 'How do you want to build it?' : '¿Cómo lo quieres armar?',
                       style: TextStyle(
                         fontSize: 13,
                         color: isDark ? Colors.white70 : AppTheme.textMedium,
@@ -101,13 +101,13 @@ class TourModeSelectionDialog extends StatelessWidget {
             context,
             isDark: isDark,
             isRecommended: true,
-            badge: isEn ? '⭐ Recommended' : '⭐ Recomendado',
+            badge: isEn ? '⭐ Easiest' : '⭐ Más fácil',
             icon: Icons.auto_awesome,
             iconBg: AppTheme.primary,
-            title: isEn ? 'Question-guided Tour' : 'Tour Asistido por Preguntas',
+            title: isEn ? 'Build it for me' : 'Ármalo por mí',
             subtitle: isEn
-                ? 'Answer a few quick cravings questions. We recommend top spots ordered by driving proximity from your previous stop.'
-                : 'Responde qué antojos tienes y cuántas paradas harás. Te sugerimos huecas priorizando las más cercanas para ahorrar tiempo en auto.',
+                ? 'Tell us how many stops and what you crave. The app builds the tour and you can change it afterwards.'
+                : 'Dinos cuántas paradas y qué se te antoja. La app arma el tour y después puedes cambiarlo.',
             onTap: () {
               Navigator.pop(context);
               context.push('/tour_wizard');
@@ -120,13 +120,13 @@ class TourModeSelectionDialog extends StatelessWidget {
             context,
             isDark: isDark,
             isRecommended: false,
-            badge: isEn ? '🛠️ Total freedom' : '🛠️ Total libertad',
+            badge: isEn ? '🛠️ Your way' : '🛠️ A tu gusto',
             icon: Icons.tune_rounded,
             iconBg: const Color(0xFF10B981),
-            title: isEn ? 'Build it My Way' : 'Armar a mi Manera',
+            title: isEn ? 'Pick from the list' : 'Elegir de la lista',
             subtitle: isEn
-                ? 'Freely pick huecas from the catalog, drag and reorder stops, and get estimated distance and driving time.'
-                : 'Elige libremente las huecas de la lista, reordena las paradas arrastrándolas y mira la distancia y tiempo en carro.',
+                ? 'Search the huecas you want, add them and put them in order.'
+                : 'Busca las huecas que quieras, agrégalas y ponlas en orden.',
             onTap: () {
               Navigator.pop(context);
               context.push('/create_tour');
