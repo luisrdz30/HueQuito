@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,8 @@ import 'package:hue_quito/providers/settings_provider.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/models/gastronomic_profile.dart';
 import 'package:hue_quito/models/quito_zones.dart';
+import 'package:hue_quito/services/quiz_scoring_service.dart';
+import 'package:hue_quito/widgets/quiz/quiz_answer_views.dart';
 
 class PreferencesScreen extends ConsumerStatefulWidget {
   const PreferencesScreen({super.key});
@@ -22,16 +26,16 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   late ConfettiController _confettiController;
   int _currentPage = 0;
 
-  // Score tracking for the 6 gastronomic profiles
-  final Map<String, int> _scores = {
-    'sopero': 0,
-    'carnivoro': 0,
-    'callejero': 0,
-    'dulcero': 0,
-    'picador': 0,
-    'aventurero': 0,
-  };
+  // Preguntas de este quiz: 8 sorteadas más las condicionales que vayan entrando
+  List<QuizQuestion> _allQuestions = const [];
+  final List<QuizQuestion> _queue = [];
+  final List<QuizAnswer> _answers = [];
+  int _branchesAdded = 0;
 
+  /// La barra de progreso nunca retrocede cuando entra una pregunta condicional.
+  double _progressFloor = 0;
+
+  QuizComputation? _computation;
   GastronomicProfile? _resultProfile;
   String _selectedSector = 'Centro';
 
@@ -56,13 +60,34 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     super.dispose();
   }
 
-  void _answerQuestion(String profileId, int totalFoodQuestions) {
+  /// Arma la lista de preguntas al salir del paso del sector.
+  void _startQuestions(List<QuizQuestion> all) {
+    _allQuestions = all;
+    _queue
+      ..clear()
+      ..addAll(QuizScoringService.selectCoreQuestions(all));
+    _answers.clear();
+    _branchesAdded = 0;
+  }
+
+  void _answerQuestion(QuizAnswer answer) {
+    final index = _currentPage - 1;
+    if (index < 0 || index >= _queue.length) return;
     setState(() {
-      _scores[profileId] = (_scores[profileId] ?? 0) + 1;
+      if (_answers.length > index) _answers.removeRange(index, _answers.length);
+      _answers.add(answer);
+      // Si con estas respuestas un perfil llega al porcentaje, entra su pregunta condicional
+      final add = QuizScoringService.branchesToAdd(
+        allQuestions: _allQuestions,
+        answers: _answers,
+        alreadyQueued: _queue.map((q) => q.id).toSet(),
+        alreadyAddedBranches: _branchesAdded,
+      );
+      _queue.insertAll(index + 1, add);
+      _branchesAdded += add.length;
     });
 
-    final totalPages = 1 + totalFoodQuestions;
-    if (_currentPage < totalPages - 1) {
+    if (index < _queue.length - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 320),
         curve: Curves.easeInOutCubic,
@@ -72,45 +97,42 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     }
   }
 
-  Future<void> _calculateResult() async {
-    // Find the winning profile
-    String winningId = _scores.entries.reduce((a, b) => a.value > b.value ? a : b).key;
-    if ((_scores[winningId] ?? 0) == 0) {
-      winningId = 'aventurero';
-    }
-
-    final matched = hueQuitoProfiles.firstWhere(
-      (p) => p.id == winningId,
-      orElse: () => hueQuitoProfiles.first,
+  /// Regresa una pregunta: se borra esa respuesta y las condicionales que había hecho entrar.
+  void _goBackOneQuestion() {
+    final redo = _currentPage - 2; // pregunta que se vuelve a responder
+    setState(() {
+      if (redo >= 0) {
+        if (_answers.length > redo) _answers.removeRange(redo, _answers.length);
+        for (var i = _queue.length - 1; i > redo; i--) {
+          if (_queue[i].isConditional) {
+            _queue.removeAt(i);
+            _branchesAdded--;
+          }
+        }
+      }
+      _progressFloor = 0;
+    });
+    _pageController.previousPage(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeInOutCubic,
     );
+  }
+
+  Future<void> _calculateResult() async {
+    final result = QuizScoringService.compute(_allQuestions, _answers);
+    final winningId = result.principal;
+    final matched = profileById(winningId) ?? hueQuitoProfiles.first;
 
     setState(() {
+      _computation = result;
       _resultProfile = matched;
     });
 
-    // Save to SharedPreferences for guest and persistent access
+    // Se guarda en el teléfono y, con sesión, en la cuenta (users.perfilGastronomico)
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('guest_persona', winningId);
-      await prefs.setString('last_selected_persona', winningId);
-      if (_selectedSector.isNotEmpty) {
-        await prefs.setString('guest_sector', _selectedSector);
-        await prefs.setString('last_selected_sector', _selectedSector);
-      }
-    } catch (_) {}
-
-    // Save to user provider if logged in
-    try {
-      final user = ref.read(currentUserProvider).value;
-      if (user != null) {
-        Map<String, dynamic> newPrefs = Map.from(user.preferences);
-        newPrefs['persona'] = winningId;
-        if (_selectedSector.isNotEmpty) {
-          newPrefs['sector'] = _selectedSector;
-        }
-        await ref.read(userRepositoryProvider).updatePreferences(newPrefs);
-        ref.invalidate(currentUserProvider);
-      }
+      final sector = _selectedSector.isNotEmpty ? _selectedSector : null;
+      await ref.read(userRepositoryProvider).saveFoodProfile(result.toProfile(sector: sector));
+      if (ref.read(currentUserProvider).value != null) ref.invalidate(currentUserProvider);
     } catch (_) {}
 
     _confettiController.play();
@@ -157,7 +179,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
 
   void _resetQuiz() {
     setState(() {
-      _scores.updateAll((key, value) => 0);
+      _queue.clear();
+      _answers.clear();
+      _branchesAdded = 0;
+      _progressFloor = 0;
+      _computation = null;
       _currentPage = 0;
       _selectedSector = 'Centro';
       _resultProfile = null;
@@ -237,10 +263,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                       IconButton(
                         onPressed: () {
                           if (_currentPage > 0) {
-                            _pageController.previousPage(
-                              duration: const Duration(milliseconds: 280),
-                              curve: Curves.easeInOutCubic,
-                            );
+                            _goBackOneQuestion();
                           } else {
                             if (context.canPop()) {
                               context.pop();
@@ -421,8 +444,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   ) {
     final subtitleColor = isDark ? Colors.white : const Color(0xFF1E293B);
 
-    final totalSteps = 1 + questions.length;
-    final progress = (_currentPage + 1) / totalSteps;
+    final totalQuestions = _queue.isNotEmpty
+        ? _queue.length
+        : min(QuizScoringService.coreQuestionCount, questions.where((q) => q.active && !q.isConditional).length);
+    final totalSteps = 1 + totalQuestions;
+    final progress = max(_progressFloor, (_currentPage + 1) / totalSteps);
+    _progressFloor = progress;
 
     return Column(
       children: [
@@ -447,8 +474,8 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                           _currentPage == 0
                               ? (isEn ? 'Step 1 of $totalSteps • Your Area' : 'Paso 1 de $totalSteps • Tu sector')
                               : (isEn
-                                  ? 'Question $_currentPage of ${questions.length}'
-                                  : 'Pregunta $_currentPage de ${questions.length}'),
+                                  ? 'Question $_currentPage of $totalQuestions'
+                                  : 'Pregunta $_currentPage de $totalQuestions'),
                           style: const TextStyle(
                             color: AppTheme.primary,
                             fontWeight: FontWeight.bold,
@@ -471,11 +498,16 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               const SizedBox(height: 8),
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primary),
-                  minHeight: 6,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: progress),
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primary),
+                    minHeight: 6,
+                  ),
                 ),
               ),
             ],
@@ -487,7 +519,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
           child: PageView.builder(
             controller: _pageController,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: totalSteps,
+            itemCount: 1 + _queue.length,
             onPageChanged: (int page) {
               setState(() {
                 _currentPage = page;
@@ -495,10 +527,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
             },
             itemBuilder: (context, index) {
               if (index == 0) {
-                return _buildSectorStep(context, isDark, isEn, questions.length);
+                return _buildSectorStep(context, isDark, isEn, questions);
               }
-              final q = questions[index - 1];
-              return _buildQuestionStep(context, isDark, isEn, q, index, questions.length);
+              final q = _queue[index - 1];
+              return _buildQuestionStep(context, isDark, isEn, q, index, _queue.length);
             },
           ),
         ),
@@ -510,7 +542,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     BuildContext context,
     bool isDark,
     bool isEn,
-    int totalQuestions,
+    List<QuizQuestion> questions,
   ) {
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
     final subtitleColor = isDark ? Colors.white : const Color(0xFF1E293B);
@@ -750,6 +782,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
           // Continuar button
           ElevatedButton.icon(
             onPressed: () {
+              setState(() => _startQuestions(questions));
               if (_pageController.hasClients) {
                 _pageController.nextPage(
                   duration: const Duration(milliseconds: 320),
@@ -786,9 +819,6 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     int totalQuestions,
   ) {
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final cardBg = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : Colors.white.withValues(alpha: 0.88);
     final cardBorder = isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.07);
 
     return SingleChildScrollView(
@@ -917,73 +947,15 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
 
           const SizedBox(height: 18),
 
-          // Options list
-          ...q.options.map((option) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: InkWell(
-                onTap: () => _answerQuestion(option.profileId, totalQuestions),
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: cardBorder,
-                      width: 1.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      // Emoji circle badge
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          option.emoji,
-                          style: const TextStyle(fontSize: 22),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-
-                      // Option text
-                      Expanded(
-                        child: Text(
-                          isEn ? option.textEn : option.textEs,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: titleColor,
-                            height: 1.3,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.chevron_right,
-                        color: AppTheme.primary.withValues(alpha: 0.7),
-                        size: 22,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          }),
+          // Opciones según el tipo de pregunta
+          QuizAnswerView(
+            key: ValueKey('answers_${q.id}'),
+            question: q,
+            isEn: isEn,
+            isDark: isDark,
+            onAnswer: _answerQuestion,
+          ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -1078,6 +1050,16 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                   ),
                   textAlign: TextAlign.center,
                 ),
+                if (profileById(_computation?.secundario) != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    isEn
+                        ? 'with a ${profileById(_computation!.secundario)!.shortEn} soul'
+                        : 'con alma de ${profileById(_computation!.secundario)!.shortEs}',
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.primary),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text(
                   isEn ? profile.descriptionEn : profile.descriptionEs,

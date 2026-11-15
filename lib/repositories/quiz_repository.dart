@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/gastronomic_profile.dart';
+import '../models/quiz_seed_bank.dart';
 
 /// Resultado de la migración de preguntas viejas al formato nuevo.
 class QuizMigrationReport {
@@ -32,16 +33,10 @@ class QuizRepository {
   static List<QuizQuestion> _parse(QuerySnapshot<Map<String, dynamic>> snapshot) =>
       snapshot.docs.map((doc) => QuizQuestion.fromMap(doc.data(), doc.id)).toList();
 
-  /// Preguntas viejas convertidas a pesos {perfil: 1}; si no hay, las de por defecto.
-  Future<List<QuizQuestion>> _legacyOrDefaults() async {
-    try {
-      final snapshot = await _legacy.orderBy('order').get();
-      if (snapshot.docs.isNotEmpty) return _parse(snapshot);
-    } catch (_) {}
-    return defaultQuizQuestions;
-  }
+  /// Mientras la colección nueva esté vacía (o no se pueda leer) se usa el banco inicial.
+  Future<List<QuizQuestion>> _legacyOrDefaults() async => quizSeedBankV2;
 
-  /// Lee la colección nueva. Mientras esté vacía (o no se pueda leer), usa la vieja convertida.
+  /// Lee la colección nueva. Mientras esté vacía (o no se pueda leer), usa el banco inicial.
   Stream<List<QuizQuestion>> streamQuestions() {
     try {
       return _collection
@@ -89,16 +84,37 @@ class QuizRepository {
     for (var doc in snapshot.docs) {
       batch.delete(doc.reference);
     }
-    for (var q in defaultQuizQuestions) {
-      final docRef = _collection.doc();
-      final item = q.copyWith(id: docRef.id);
-      batch.set(docRef, item.toMap());
+    for (var q in quizSeedBankV2) {
+      batch.set(_collection.doc(q.id), q.toMap());
     }
     await batch.commit();
   }
 
+  /// Carga el banco inicial en la colección nueva. Idempotente: no pisa las que ya existen.
+  Future<QuizMigrationReport> importSeedBank() async {
+    final log = <String>[];
+    var copied = 0, skipped = 0;
+    for (final q in quizSeedBankV2) {
+      final ref = _collection.doc(q.id);
+      if ((await ref.get()).exists) {
+        skipped++;
+        log.add('Ya existe, se salta: ${q.id}');
+        continue;
+      }
+      await ref.set(q.toMap());
+      copied++;
+      log.add('Cargada: ${q.id} (${q.titleEs})');
+    }
+    log.add('Listo: $copied cargadas, $skipped ya existían');
+    for (final line in log) {
+      debugPrint('[quiz-banco] $line');
+    }
+    return QuizMigrationReport(copied: copied, skipped: skipped, log: log);
+  }
+
   /// Copia las preguntas viejas a la colección nueva, ya convertidas (cada opción pasa a
-  /// `weights: {perfil: 1}`). Es idempotente: usa el mismo id y salta las que ya existen.
+  /// `weights: {perfil: 1}`). Entran desactivadas porque el banco nuevo ya cubre esos temas;
+  /// el admin puede activarlas. Es idempotente: usa el mismo id y salta las que ya existen.
   /// No borra ni modifica la colección vieja.
   Future<QuizMigrationReport> migrateLegacyToV2() async {
     final log = <String>[];
@@ -114,7 +130,7 @@ class QuizRepository {
       }
       final q = QuizQuestion.fromMap(doc.data(), doc.id);
       await target.set({
-        ...q.toMap(),
+        ...q.copyWith(active: false, pool: 'extra').toMap(),
         'migratedFrom': legacyCollection,
         'migratedAt': FieldValue.serverTimestamp(),
       });
