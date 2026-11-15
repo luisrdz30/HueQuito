@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/models/gastronomic_profile.dart';
 import 'package:hue_quito/providers/data_provider.dart';
@@ -183,6 +184,7 @@ void main() {
         ProviderScope(
           overrides: [
             quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(defaultQuizQuestions)),
+            huecasProvider.overrideWith((ref) async => <Hueca>[]),
           ],
           child: const MaterialApp(
             home: PreferencesScreen(),
@@ -205,11 +207,11 @@ void main() {
       }
 
       // Check that the completion screen offers login to continue and guest option
-      expect(find.text('¡Quiz completado!'), findsOneWidget);
-      expect(find.text('Tu Zona: Centro'), findsOneWidget);
-      expect(find.text('Iniciar Sesión / Registrarme'), findsOneWidget);
-      expect(find.text('O continuar como invitado'), findsOneWidget);
-      expect(find.text('Repetir Quiz'), findsOneWidget);
+      expect(find.text('Tu perfil gastronómico'), findsOneWidget);
+      expect(find.text('📍 Centro'), findsOneWidget);
+      expect(find.text('Inicia sesión para guardar tu perfil'), findsOneWidget);
+      expect(find.text('O sigue como invitado'), findsOneWidget);
+      expect(find.text('Repetir quiz'), findsOneWidget);
     });
 
     testWidgets('AdminQuizScreen renders banner, guide, and question cards with profile badges',

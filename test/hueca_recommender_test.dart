@@ -14,6 +14,7 @@ Hueca _hueca(
   int? presupuesto,
   bool isActive = true,
   double rating = 4.0,
+  List<String> tags = const [],
 }) =>
     Hueca(
       id: id,
@@ -28,7 +29,7 @@ Hueca _hueca(
       loyaltyCard: const {},
       secretSticker: const {},
       menuItems: const [],
-      tags: const [],
+      tags: tags,
       priceLevel: '\$',
       rating: rating,
       reviewCount: 0,
@@ -55,6 +56,20 @@ const _sopero = UserFoodProfile(
 );
 
 void main() {
+  test('sin etiqueta perfil se estima por los tags de la hueca', () {
+    final caldos = _hueca('caldos', tags: ['Caldo de gallina', 'Sopas']);
+    final dulces = _hueca('dulces', tags: ['Helados', 'Postres']);
+    expect(HuecaRecommender.effectivePerfil(caldos), {'sopero': 1.0});
+    expect(HuecaRecommender.effectivePerfil(dulces), {'dulcero': 1.0});
+    // La que puso el admin manda
+    expect(HuecaRecommender.effectivePerfil(_hueca('x', tags: ['Sopas'], perfil: {'carnivoro': 0.8})), {'carnivoro': 0.8});
+
+    final user = UserFoodProfile(scores: const {'dulcero': 0.7, 'sopero': 0.3}, principal: 'dulcero', sector: 'Todo Quito');
+    final recs = HuecaRecommender.recommend(user, [caldos, dulces]);
+    expect(recs.first.hueca.id, 'dulces');
+    expect(recs.first.reason(false), contains('Dulcero'));
+  });
+
   test('coseno: iguales dan 1 y sin perfiles en común dan 0', () {
     expect(HuecaRecommender.cosine({'sopero': 1}, {'sopero': 0.5}), closeTo(1, 1e-9));
     expect(HuecaRecommender.cosine({'sopero': 1}, {'dulcero': 1}), 0);

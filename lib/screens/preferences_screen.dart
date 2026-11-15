@@ -13,6 +13,8 @@ import 'package:hue_quito/models/gastronomic_profile.dart';
 import 'package:hue_quito/models/quito_zones.dart';
 import 'package:hue_quito/services/quiz_scoring_service.dart';
 import 'package:hue_quito/widgets/quiz/quiz_answer_views.dart';
+import 'package:hue_quito/widgets/quiz/quiz_result_view.dart';
+import 'package:hue_quito/providers/food_profile_provider.dart';
 
 class PreferencesScreen extends ConsumerStatefulWidget {
   const PreferencesScreen({super.key});
@@ -139,6 +141,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
       if (ref.read(currentUserProvider).value != null) {
         ref.invalidate(currentUserProvider);
       }
+      ref.invalidate(foodProfileProvider);
     } catch (_) {}
 
     _confettiController.play();
@@ -1091,287 +1094,14 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   }
 
   Widget _buildResult(BuildContext context, bool isDark, bool isEn) {
-    if (_resultProfile == null) return const SizedBox();
-
-    final profile = _resultProfile!;
-    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final subtitleColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final cardBg = isDark
-        ? const Color(0xFF1E293B).withValues(alpha: 0.95)
-        : Colors.white.withValues(alpha: 0.95);
-    final cardBorder = isDark ? Colors.white12 : const Color(0xFFCBD5E1);
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-      child: Column(
-        children: [
-          // Celebration Icon Emblem
-          Container(
-            width: 90,
-            height: 90,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                colors: [Color(0xFFF59E0B), Color(0xFFEA580C)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppTheme.primary.withValues(alpha: 0.35),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: Text(profile.emoji, style: const TextStyle(fontSize: 48)),
-          ),
-          const SizedBox(height: 16),
-
-          Text(
-            isEn ? '¡Quiz Completed!' : '¡Quiz completado!',
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: AppTheme.primary,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            isEn
-                ? 'Your authentic Quito foodie profile is:'
-                : 'Tu perfil culinario quiteño es:',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: subtitleColor,
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // Main Profile Card
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: cardBg,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: cardBorder),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
-                  blurRadius: 18,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                Text(
-                  isEn ? profile.titleEn : profile.titleEs,
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: titleColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                if (profileById(_computation?.secundario) != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    isEn
-                        ? 'with a ${profileById(_computation!.secundario)!.shortEn} soul'
-                        : 'con alma de ${profileById(_computation!.secundario)!.shortEs}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.primary,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  isEn ? profile.descriptionEn : profile.descriptionEs,
-                  style: TextStyle(
-                    fontSize: 14,
-                    height: 1.5,
-                    color: subtitleColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-
-                // Sector preference pill
-                Container(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: Colors.amber.shade700.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.location_on,
-                        size: 15,
-                        color: Colors.amber,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isEn
-                            ? (_selectedSector == 'Todo Quito'
-                                  ? 'Your Zone: All Quito'
-                                  : 'Your Zone: ${quitoZoneById(_selectedSector)?.nameEn ?? _selectedSector}')
-                            : (_selectedSector == 'Todo Quito'
-                                  ? 'Tu Zona: Todo Quito'
-                                  : 'Tu Zona: $_selectedSector'),
-                        style: TextStyle(
-                          color: isDark
-                              ? Colors.amber.shade200
-                              : Colors.amber.shade900,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Tags chips
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.center,
-                  children: profile.matchingTags.map((tag) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: AppTheme.primary.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Text(
-                        '#$tag',
-                        style: const TextStyle(
-                          color: AppTheme.primary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // Primary Call to Action: Login if not logged in, or explore if already logged in
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: () {
-                if (_isUserLoggedIn) {
-                  context.go('/home');
-                } else {
-                  context.go('/login');
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
-                elevation: 4,
-                shadowColor: AppTheme.primary.withValues(alpha: 0.4),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _isUserLoggedIn
-                        ? (isEn
-                              ? 'Explore Recommended Huecas'
-                              : '¡Explorar Huecas Recomendadas!')
-                        : (isEn
-                              ? 'Log In / Sign Up to Continue'
-                              : 'Iniciar Sesión / Registrarme'),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(
-                    _isUserLoggedIn ? Icons.arrow_forward : Icons.login_rounded,
-                    size: 20,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          if (!_isUserLoggedIn) ...[
-            const SizedBox(height: 10),
-            TextButton(
-              onPressed: () => context.go('/home'),
-              child: Text(
-                isEn ? 'Or continue as Guest' : 'O continuar como invitado',
-                style: TextStyle(
-                  color: subtitleColor,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  decoration: TextDecoration.underline,
-                ),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 12),
-
-          // Secondary: Retake Quiz
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: _resetQuiz,
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: cardBorder),
-                foregroundColor: titleColor,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: Text(
-                isEn ? 'Retake Quiz' : 'Repetir Quiz',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+    final computation = _computation;
+    if (computation == null) return const SizedBox();
+    return QuizResultView(
+      profile: computation.toProfile(sector: _selectedSector.isNotEmpty ? _selectedSector : null),
+      isEn: isEn,
+      isDark: isDark,
+      isLoggedIn: _isUserLoggedIn,
+      onRetake: _resetQuiz,
     );
   }
 }

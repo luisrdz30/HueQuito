@@ -8,6 +8,9 @@ import 'package:hue_quito/utils/auth_utils.dart';
 
 import 'package:hue_quito/providers/settings_provider.dart';
 import 'package:hue_quito/providers/data_provider.dart';
+import 'package:hue_quito/providers/food_profile_provider.dart';
+import 'package:hue_quito/models/gastronomic_profile.dart';
+import 'package:hue_quito/services/hueca_recommender.dart';
 import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/repositories/user_repository.dart';
 import 'package:hue_quito/utils/map_navigation_helper.dart';
@@ -142,7 +145,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
     });
 
-    final user = ref.watch(currentUserProvider).value;
     final huecasAsync = ref.watch(huecasProvider);
     final lang = ref.watch(settingsProvider).language;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -212,10 +214,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (!filters.contains(_selectedFilter)) {
       filters.insert(1, _selectedFilter);
     }
-
-    final activePersona = (user != null && (user.preferences['persona']?.toString().isNotEmpty == true))
-        ? user.preferences['persona']?.toString()
-        : _guestPersona;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -335,116 +333,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   SizedBox(height: 24),
 
-                  // Recomendaciones
-                  if (activePersona != null && activePersona.isNotEmpty)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          lang == 'es'
-                              ? 'Nuestra recomendación para ti'
-                              : 'Recommended for you',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        SizedBox(height: 12),
-                        Builder(
-                          builder: (context) {
-                            String persona = activePersona;
-                            List<String> targetTags = [];
-                            if (persona == 'aventurero') {
-                              targetTags = [
-                                'mercado',
-                                'tradicional',
-                                'tripa mishqui',
-                                'guatita',
-                              ];
-                            } else if (persona == 'picador')
-                              targetTags = [
-                                'empanadas',
-                                'snack',
-                                'cafe',
-                                'morocho',
-                              ];
-                            else if (persona == 'carnivoro')
-                              targetTags = [
-                                'cerdo',
-                                'hornado',
-                                'fritada',
-                                'asado',
-                                'parrillada',
-                              ];
-                            else if (persona == 'sopero')
-                              targetTags = [
-                                'sopa',
-                                'caldo',
-                                'locro',
-                                'yahuarlocro',
-                                'encebollado',
-                              ];
-                            else if (persona == 'dulcero')
-                              targetTags = [
-                                'dulce',
-                                'postre',
-                                'helado',
-                                'higos',
-                                'pristiños',
-                              ];
-                            else if (persona == 'callejero')
-                              targetTags = [
-                                'salchipapa',
-                                'hamburguesa',
-                                'pollo frito',
-                                'comida rapida',
-                              ];
-
-                            var recs =
-                                huecasAsync.value
-                                    ?.where(
-                                      (h) => h.isActive && targetTags.any(
-                                        (tt) => h.matchesSearch(tt, lang: lang),
-                                      ),
-                                    )
-                                    .toList() ??
-                                [];
-
-                            if (recs.isEmpty) {
-                              recs = huecasAsync.value?.where((h) => h.isActive).take(3).toList() ?? [];
-                            } else {
-                              if (_selectedLocation != 'Todo Quito' && _selectedLocation != 'All Quito') {
-                                final inSector = recs.where((h) => _matchesLocation(h, _selectedLocation)).toList();
-                                if (inSector.isNotEmpty) {
-                                  recs = [...inSector, ...recs.where((h) => !inSector.contains(h))];
-                                }
-                              }
-                            }
-
-                            return SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: recs
-                                    .take(5)
-                                    .map(
-                                      (h) => SizedBox(
-                                        width: 300,
-                                        child: _buildHuecaCard(
-                                          context,
-                                          hueca: h,
-                                          lang: lang,
-                                          width: 260,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            );
-                          },
-                        ),
-                        SizedBox(height: 24),
-                      ],
-                    ),
+                  // Para ti: huecas según el perfil del quiz
+                  _buildForYou(context, lang),
                   Text(
                     '¿Qué se te antoja hoy?',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -627,6 +517,113 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  /// "Para ti": las 5 huecas que mejor encajan con el perfil del quiz, con el motivo.
+  Widget _buildForYou(BuildContext context, String lang) {
+    final isEn = lang == 'en';
+    final profile = ref.watch(foodProfileProvider).value;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (profile == null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Material(
+          color: AppTheme.primary.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => context.push('/preferences'),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Text('🍽️', style: TextStyle(fontSize: 30)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      isEn
+                          ? "Take the food quiz and we'll pick huecas for you"
+                          : 'Haz el quiz gastronómico y te recomendamos huecas',
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppTheme.primary),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final main = profileById(profile.principal);
+    final recs = ref.watch(forYouProvider).value ?? const <HuecaRecommendation>[];
+    if (recs.isEmpty) return const SizedBox(height: 8);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isEn ? 'For you' : 'Para ti',
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  if (main != null)
+                    Text(
+                      isEn ? 'Based on your profile: ${main.name(true)} ${main.emoji}' : 'Según tu perfil: ${main.name(false)} ${main.emoji}',
+                      style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : AppTheme.textMedium),
+                    ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push('/preferences'),
+              child: Text(isEn ? 'Retake quiz' : 'Repetir quiz'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final r in recs)
+                SizedBox(
+                  width: 300,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildHuecaCard(context, hueca: r.hueca, lang: lang, width: 260),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 6, 40, 0),
+                        child: Text(
+                          r.reason(isEn),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 

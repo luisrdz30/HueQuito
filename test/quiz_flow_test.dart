@@ -1,9 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hue_quito/models/gastronomic_profile.dart';
 import 'package:hue_quito/models/quiz_seed_bank.dart';
 import 'package:hue_quito/providers/data_provider.dart';
+import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/screens/preferences_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +22,35 @@ Future<QuizQuestion?> _visibleQuestion(WidgetTester tester) async {
   return null;
 }
 
+Hueca _hueca(String id, String name, List<String> tags) => Hueca(
+      id: id,
+      name: name,
+      description: const {'es': ''},
+      address: '',
+      sector: 'Centro',
+      location: const GeoPoint(-0.22, -78.51),
+      phone: '',
+      schedule: const {},
+      mainDish: const {'name': {'es': 'Plato de prueba', 'en': 'Test dish'}},
+      loyaltyCard: const {},
+      secretSticker: const {},
+      menuItems: const [],
+      tags: tags,
+      priceLevel: '\$',
+      rating: 4.5,
+      reviewCount: 0,
+      images: const [],
+      ownerId: '',
+      isActive: true,
+      metrics: const {},
+    );
+
+final _huecas = [
+  _hueca('h1', 'La Tripa Mishqui de Doña Rosa', ['Tripa mishqui', 'Mercado']),
+  _hueca('h2', 'Heladería San Agustín', ['Helados']),
+  _hueca('h3', 'Caldos La Ronda', ['Caldo de 31', 'Sopas']),
+];
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -32,6 +63,7 @@ void main() {
       ProviderScope(
         overrides: [
           quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(quizSeedBankV2)),
+          huecasProvider.overrideWith((ref) async => _huecas),
         ],
         child: const MaterialApp(home: PreferencesScreen()),
       ),
@@ -76,8 +108,14 @@ void main() {
       QuizQuestionType.slider,
       QuizQuestionType.multi,
     ]));
-    expect(find.text('¡Quiz completado!'), findsOneWidget);
+    expect(find.text('Tu perfil gastronómico'), findsOneWidget);
     expect(find.text('El Aventurero'), findsOneWidget);
+    expect(find.text('Tu mezcla'), findsOneWidget);
+    // Las huecas de aventurero salen primero en el top, con su motivo
+    expect(find.text('La Tripa Mishqui de Doña Rosa'), findsOneWidget);
+    expect(find.textContaining('Porque eres Aventurero'), findsWidgets);
+    expect(find.text('Ver en el mapa'), findsOneWidget);
+    expect(find.text('Compartir perfil'), findsOneWidget);
 
     // Queda guardado en el teléfono para el invitado
     final prefs = await SharedPreferences.getInstance();
@@ -102,7 +140,10 @@ void main() {
     ];
 
     await tester.pumpWidget(ProviderScope(
-      overrides: [quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(qs))],
+      overrides: [
+        quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(qs)),
+        huecasProvider.overrideWith((ref) async => _huecas),
+      ],
       child: const MaterialApp(home: PreferencesScreen()),
     ));
     await tester.pumpAndSettle();

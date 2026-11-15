@@ -61,6 +61,33 @@ class HuecaRecommender {
     'noche': ['la noche', 'a late bite'],
   };
 
+  /// Palabras que delatan cada perfil cuando la hueca todavía no tiene la etiqueta `perfil`.
+  static const Map<String, List<String>> _profileKeywords = {
+    'sopero': ['sopa', 'caldo', 'locro', 'yahuarlocro', 'yaguarlocro', 'encebollado', 'sancocho', 'fanesca'],
+    'carnivoro': ['hornado', 'fritada', 'cerdo', 'carne', 'asado', 'parrillada', 'churrasco', 'costilla'],
+    'callejero': ['salchipapa', 'hamburguesa', 'pollo frito', 'broaster', 'alitas', 'comida rapida', 'hot dog'],
+    'dulcero': ['dulce', 'postre', 'helado', 'higos', 'pristino', 'quesadilla', 'espumilla', 'pastel'],
+    'picador': ['empanada', 'humita', 'tamal', 'quimbolito', 'morocho', 'snack', 'antojito'],
+    'aventurero': ['tripa mishqui', 'guatita', 'cuy', 'menudencia', 'caldo de 31', 'mercado', 'ceviche'],
+  };
+
+  static final Map<String, Map<String, double>> _inferredCache = {};
+
+  /// Perfil de la hueca: el que puso el admin o, si no hay, uno estimado por sus tags, plato y menú.
+  /// Cada perfil vale 1 si alguna de sus palabras aparece. Así las recomendaciones funcionan
+  /// antes de etiquetar las huecas a mano.
+  static Map<String, double> effectivePerfil(Hueca hueca) {
+    if (hueca.perfil.isNotEmpty) return hueca.perfil;
+    final key = '${hueca.id}|${hueca.name}|${hueca.tags.join(',')}';
+    return _inferredCache.putIfAbsent(key, () {
+      final out = <String, double>{};
+      _profileKeywords.forEach((profile, words) {
+        if (words.any((w) => hueca.matchesSearch(w, checkVariations: false))) out[profile] = 1.0;
+      });
+      return out;
+    });
+  }
+
   /// Similitud coseno entre dos vectores de perfiles (0 a 1).
   static double cosine(Map<String, double> a, Map<String, double> b) {
     double dot = 0, na = 0, nb = 0;
@@ -84,14 +111,15 @@ class HuecaRecommender {
 
     // 1. Perfil
     double profilePart = 0;
-    if (hueca.perfil.isNotEmpty) {
-      final sim = cosine(user.scores, hueca.perfil);
+    final perfil = effectivePerfil(hueca);
+    if (perfil.isNotEmpty) {
+      final sim = cosine(user.scores, perfil);
       profilePart = weightProfile * sim;
       // El motivo nombra el perfil del usuario que más pesa en esta hueca
       String? bestId;
       double best = 0;
       for (final e in user.scores.entries) {
-        final v = e.value * (hueca.perfil[e.key] ?? 0);
+        final v = e.value * (perfil[e.key] ?? 0);
         if (v > best) {
           best = v;
           bestId = e.key;
