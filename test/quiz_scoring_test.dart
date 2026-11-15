@@ -133,6 +133,7 @@ void main() {
     final base = [
       _q('q1', [_opt('a', {'aventurero': 2}), _opt('b', {'sopero': 3})], order: 1),
       _q('q2', [_opt('a', {'sopero': 1})], order: 2),
+      _q('q3', [_opt('a', {'aventurero': 1})], order: 3),
     ];
     final rama = _q(
       'rama',
@@ -145,18 +146,27 @@ void main() {
       final all = [...base, rama];
       final add = QuizScoringService.branchesToAdd(
         allQuestions: all,
-        answers: [_a('q1', 'a'), _a('q2', 'a')], // aventurero 2/3
-        alreadyQueued: {'q1', 'q2'},
+        answers: [_a('q1', 'a'), _a('q2', 'a'), _a('q3', 'a')], // aventurero 3/4
+        alreadyQueued: {'q1', 'q2', 'q3'},
       );
       expect(add.map((q) => q.id), ['rama']);
+    });
+
+    test('espera a la tercera respuesta: con menos, cualquier perfil pasa el porcentaje', () {
+      final add = QuizScoringService.branchesToAdd(
+        allQuestions: [...base, rama],
+        answers: [_a('q1', 'a'), _a('q2', 'a')],
+        alreadyQueued: {'q1', 'q2', 'q3'},
+      );
+      expect(add, isEmpty);
     });
 
     test('no aparece si el perfil no llega', () {
       final all = [...base, rama];
       final add = QuizScoringService.branchesToAdd(
         allQuestions: all,
-        answers: [_a('q1', 'b'), _a('q2', 'a')], // aventurero 0
-        alreadyQueued: {'q1', 'q2'},
+        answers: [_a('q1', 'b'), _a('q2', 'a'), _a('q3', 'a')], // aventurero 1/5
+        alreadyQueued: {'q1', 'q2', 'q3'},
       );
       expect(add, isEmpty);
     });
@@ -168,13 +178,13 @@ void main() {
               order: 20 + i, showIf: const QuizShowIf(profile: 'sopero', minShare: 0.1)),
       ];
       final all = [...base, ...ramas];
-      final answers = [_a('q1', 'b')];
-      final first = QuizScoringService.branchesToAdd(allQuestions: all, answers: answers, alreadyQueued: {'q1'});
+      final answers = [_a('q1', 'b'), _a('q2', 'a'), _a('q3', 'a')];
+      final first = QuizScoringService.branchesToAdd(allQuestions: all, answers: answers, alreadyQueued: {'q1', 'q2', 'q3'});
       expect(first.length, 2);
       final again = QuizScoringService.branchesToAdd(
         allQuestions: all,
         answers: answers,
-        alreadyQueued: {'q1', ...first.map((q) => q.id)},
+        alreadyQueued: {'q1', 'q2', 'q3', ...first.map((q) => q.id)},
         alreadyAddedBranches: 2,
       );
       expect(again, isEmpty);

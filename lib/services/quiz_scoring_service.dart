@@ -65,6 +65,9 @@ class QuizScoringService {
   static const int coreQuestionCount = 8;
   static const int maxBranchQuestions = 2;
 
+  /// Con muy pocas respuestas cualquier perfil pasa el 30 %: las ramas esperan a la tercera.
+  static const int minAnswersForBranch = 3;
+
   /// En `multi` cada opción elegida suma la mitad de sus pesos.
   static const double multiOptionFactor = 0.5;
 
@@ -249,7 +252,7 @@ class QuizScoringService {
     int alreadyAddedBranches = 0,
   }) {
     final room = maxBranchQuestions - alreadyAddedBranches;
-    if (room <= 0) return const [];
+    if (room <= 0 || answers.length < minAnswersForBranch) return const [];
     final shares = currentShares(allQuestions, answers);
     final candidates = allQuestions
         .where((q) => q.active && q.isConditional && !alreadyQueued.contains(q.id) && shouldShow(q, shares))

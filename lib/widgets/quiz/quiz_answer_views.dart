@@ -274,7 +274,6 @@ class _SliderViewState extends State<_SliderView> {
                   min: _min.toDouble(),
                   max: _max.toDouble(),
                   divisions: (_max - _min).clamp(1, 20),
-                  label: label,
                   onChanged: (v) => setState(() => _value = v.round()),
                 ),
               ),

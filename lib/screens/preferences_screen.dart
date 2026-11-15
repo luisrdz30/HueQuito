@@ -50,7 +50,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
   @override
   void initState() {
     super.initState();
-    _confettiController = ConfettiController(duration: const Duration(seconds: 4));
+    _confettiController = ConfettiController(
+      duration: const Duration(seconds: 4),
+    );
   }
 
   @override
@@ -131,8 +133,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     // Se guarda en el teléfono y, con sesión, en la cuenta (users.perfilGastronomico)
     try {
       final sector = _selectedSector.isNotEmpty ? _selectedSector : null;
-      await ref.read(userRepositoryProvider).saveFoodProfile(result.toProfile(sector: sector));
-      if (ref.read(currentUserProvider).value != null) ref.invalidate(currentUserProvider);
+      await ref
+          .read(userRepositoryProvider)
+          .saveFoodProfile(result.toProfile(sector: sector));
+      if (ref.read(currentUserProvider).value != null) {
+        ref.invalidate(currentUserProvider);
+      }
     } catch (_) {}
 
     _confettiController.play();
@@ -213,16 +219,14 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
         children: [
           // 1. Photographic background with layered gradient (matching WelcomeScreen)
           Positioned.fill(
-            child: Image.network(webHtmlElementStrategy: WebHtmlElementStrategy.fallback, 
+            child: Image.network(
+              webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
               'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1200&auto=format&fit=crop&q=80',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) => Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [
-                      AppTheme.primary.withValues(alpha: 0.25),
-                      bgColor,
-                    ],
+                    colors: [AppTheme.primary.withValues(alpha: 0.25), bgColor],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
@@ -255,7 +259,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               children: [
                 // Top Header Bar
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -283,32 +290,54 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white24),
                           ),
-                          child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                          child: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 20,
+                          ),
                         ),
                       ),
 
-                      // Quito Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white24),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.restaurant_menu, size: 14, color: AppTheme.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              isEn ? 'Quito • Flavor DNA' : 'Quito • ADN gastronómico',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
+                      // Quito Badge (se encoge en pantallas angostas)
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 6,
                             ),
-                          ],
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.restaurant_menu,
+                                  size: 14,
+                                  color: AppTheme.primary,
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    isEn
+                                        ? 'Quito • Flavor DNA'
+                                        : 'Quito • ADN gastronómico',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
 
@@ -330,12 +359,19 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                                 InkWell(
                                   borderRadius: BorderRadius.circular(16),
                                   onTap: () {
-                                    if (isEn) ref.read(settingsProvider.notifier).setLanguage('es');
+                                    if (isEn) {
+                                      ref.read(settingsProvider.notifier).setLanguage('es');
+                                    }
                                   },
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: !isEn ? AppTheme.primary : Colors.transparent,
+                                      color: !isEn
+                                          ? AppTheme.primary
+                                          : Colors.transparent,
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Text(
@@ -343,7 +379,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 11,
-                                        fontWeight: !isEn ? FontWeight.bold : FontWeight.normal,
+                                        fontWeight: !isEn
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
                                       ),
                                     ),
                                   ),
@@ -352,12 +390,19 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                                 InkWell(
                                   borderRadius: BorderRadius.circular(16),
                                   onTap: () {
-                                    if (!isEn) ref.read(settingsProvider.notifier).setLanguage('en');
+                                    if (!isEn) {
+                                      ref.read(settingsProvider.notifier).setLanguage('en');
+                                    }
                                   },
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
                                     decoration: BoxDecoration(
-                                      color: isEn ? AppTheme.primary : Colors.transparent,
+                                      color: isEn
+                                          ? AppTheme.primary
+                                          : Colors.transparent,
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Text(
@@ -365,7 +410,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 11,
-                                        fontWeight: isEn ? FontWeight.bold : FontWeight.normal,
+                                        fontWeight: isEn
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
                                       ),
                                     ),
                                   ),
@@ -384,7 +431,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                               child: TextButton(
                                 onPressed: _skipQuiz,
                                 style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                 ),
                                 child: Text(
@@ -446,7 +496,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
 
     final totalQuestions = _queue.isNotEmpty
         ? _queue.length
-        : min(QuizScoringService.coreQuestionCount, questions.where((q) => q.active && !q.isConditional).length);
+        : min(
+            QuizScoringService.coreQuestionCount,
+            questions.where((q) => q.active && !q.isConditional).length,
+          );
     final totalSteps = 1 + totalQuestions;
     final progress = max(_progressFloor, (_currentPage + 1) / totalSteps);
     _progressFloor = progress;
@@ -465,17 +518,22 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: AppTheme.primary.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           _currentPage == 0
-                              ? (isEn ? 'Step 1 of $totalSteps • Your Area' : 'Paso 1 de $totalSteps • Tu sector')
+                              ? (isEn
+                                    ? 'Step 1 of $totalSteps • Your Area'
+                                    : 'Paso 1 de $totalSteps • Tu sector')
                               : (isEn
-                                  ? 'Question $_currentPage of $totalQuestions'
-                                  : 'Pregunta $_currentPage de $totalQuestions'),
+                                    ? 'Question $_currentPage of $totalQuestions'
+                                    : 'Pregunta $_currentPage de $totalQuestions'),
                           style: const TextStyle(
                             color: AppTheme.primary,
                             fontWeight: FontWeight.bold,
@@ -504,8 +562,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                   curve: Curves.easeOutCubic,
                   builder: (context, value, _) => LinearProgressIndicator(
                     value: value,
-                    backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.primary),
+                    backgroundColor: isDark
+                        ? Colors.white12
+                        : const Color(0xFFE2E8F0),
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      AppTheme.primary,
+                    ),
                     minHeight: 6,
                   ),
                 ),
@@ -530,7 +592,14 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 return _buildSectorStep(context, isDark, isEn, questions);
               }
               final q = _queue[index - 1];
-              return _buildQuestionStep(context, isDark, isEn, q, index, _queue.length);
+              return _buildQuestionStep(
+                context,
+                isDark,
+                isEn,
+                q,
+                index,
+                _queue.length,
+              );
             },
           ),
         ),
@@ -549,7 +618,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     final cardBg = isDark
         ? Colors.white.withValues(alpha: 0.08)
         : Colors.white.withValues(alpha: 0.88);
-    final cardBorder = isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.07);
+    final cardBorder = isDark
+        ? Colors.white12
+        : Colors.black.withValues(alpha: 0.07);
 
     final huecas = ref.watch(huecasProvider).value ?? [];
     final sectors = quitoZoneIds;
@@ -565,7 +636,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
         children: [
           // Question Title
           Text(
-            isEn ? 'Which sector of Quito are you in?' : '¿De qué sector de Quito eres?',
+            isEn
+                ? 'Which sector of Quito are you in?'
+                : '¿De qué sector de Quito eres?',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -578,11 +651,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
             isEn
                 ? 'Select your area to discover huecas near you, or choose Other to explore all Quito.'
                 : 'Elige tu zona para recomendarte huecas cercanas, o elige Otro para explorar toda la ciudad.',
-            style: TextStyle(
-              fontSize: 15,
-              color: subtitleColor,
-              height: 1.35,
-            ),
+            style: TextStyle(fontSize: 15, color: subtitleColor, height: 1.35),
           ),
           const SizedBox(height: 18),
 
@@ -590,7 +659,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
           ...sectors.map((sector) {
             final isSelected = _selectedSector == sector;
             final zone = quitoZoneById(sector)!;
-            final count = huecas.where((h) => h.isActive && normalizeQuitoZone(h.sector) == sector).length;
+            final count = huecas
+                .where(
+                  (h) => h.isActive && normalizeQuitoZone(h.sector) == sector,
+                )
+                .length;
             final countText = count > 0
                 ? '${zone.barrios(isEn)} • ${isEn ? '$count spots' : '$count huecas'}'
                 : zone.barrios(isEn);
@@ -614,7 +687,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 borderRadius: BorderRadius.circular(16),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? AppTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1)
@@ -626,7 +702,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                        color: Colors.black.withValues(
+                          alpha: isDark ? 0.2 : 0.04,
+                        ),
                         blurRadius: 8,
                         offset: const Offset(0, 3),
                       ),
@@ -640,11 +718,16 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                         decoration: BoxDecoration(
                           color: isSelected
                               ? AppTheme.primary.withValues(alpha: 0.2)
-                              : (isDark ? Colors.white10 : Colors.blueGrey.shade50),
+                              : (isDark
+                                    ? Colors.white10
+                                    : Colors.blueGrey.shade50),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: Text(zone.icon, style: const TextStyle(fontSize: 20)),
+                        child: Text(
+                          zone.icon,
+                          style: const TextStyle(fontSize: 20),
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -656,7 +739,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                               style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.bold,
-                                color: isSelected ? AppTheme.primary : titleColor,
+                                color: isSelected
+                                    ? AppTheme.primary
+                                    : titleColor,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -672,8 +757,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                       ),
                       const SizedBox(width: 8),
                       Icon(
-                        isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
-                        color: isSelected ? AppTheme.primary : subtitleColor.withValues(alpha: 0.5),
+                        isSelected
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        color: isSelected
+                            ? AppTheme.primary
+                            : subtitleColor.withValues(alpha: 0.5),
                         size: 22,
                       ),
                     ],
@@ -703,19 +792,26 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               borderRadius: BorderRadius.circular(16),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
                 decoration: BoxDecoration(
                   color: _selectedSector == 'Todo Quito'
                       ? AppTheme.primary.withValues(alpha: isDark ? 0.2 : 0.1)
                       : cardBg,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: _selectedSector == 'Todo Quito' ? AppTheme.primary : cardBorder,
+                    color: _selectedSector == 'Todo Quito'
+                        ? AppTheme.primary
+                        : cardBorder,
                     width: _selectedSector == 'Todo Quito' ? 2.0 : 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.2 : 0.04,
+                      ),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -729,14 +825,18 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                       decoration: BoxDecoration(
                         color: _selectedSector == 'Todo Quito'
                             ? AppTheme.primary.withValues(alpha: 0.2)
-                            : (isDark ? Colors.white10 : Colors.blueGrey.shade50),
+                            : (isDark
+                                  ? Colors.white10
+                                  : Colors.blueGrey.shade50),
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
                       child: Icon(
                         Icons.map_outlined,
                         size: 20,
-                        color: _selectedSector == 'Todo Quito' ? AppTheme.primary : (isDark ? Colors.white70 : AppTheme.textMedium),
+                        color: _selectedSector == 'Todo Quito'
+                            ? AppTheme.primary
+                            : (isDark ? Colors.white70 : AppTheme.textMedium),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -749,7 +849,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                             style: TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.bold,
-                              color: _selectedSector == 'Todo Quito' ? AppTheme.primary : titleColor,
+                              color: _selectedSector == 'Todo Quito'
+                                  ? AppTheme.primary
+                                  : titleColor,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -767,8 +869,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                     ),
                     const SizedBox(width: 8),
                     Icon(
-                      _selectedSector == 'Todo Quito' ? Icons.check_circle : Icons.radio_button_unchecked,
-                      color: _selectedSector == 'Todo Quito' ? AppTheme.primary : subtitleColor.withValues(alpha: 0.5),
+                      _selectedSector == 'Todo Quito'
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      color: _selectedSector == 'Todo Quito'
+                          ? AppTheme.primary
+                          : subtitleColor.withValues(alpha: 0.5),
                       size: 22,
                     ),
                   ],
@@ -783,12 +889,15 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
           ElevatedButton.icon(
             onPressed: () {
               setState(() => _startQuestions(questions));
-              if (_pageController.hasClients) {
-                _pageController.nextPage(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeInOutCubic,
-                );
-              }
+              // La página de la primera pregunta recién existe en el siguiente cuadro
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (_pageController.hasClients) {
+                  _pageController.nextPage(
+                    duration: const Duration(milliseconds: 320),
+                    curve: Curves.easeInOutCubic,
+                  );
+                }
+              });
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primary,
@@ -819,7 +928,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
     int totalQuestions,
   ) {
     final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
-    final cardBorder = isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.07);
+    final cardBorder = isDark
+        ? Colors.white12
+        : Colors.black.withValues(alpha: 0.07);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
@@ -858,7 +969,8 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 fit: StackFit.expand,
                 children: [
                   if (q.imageUrl.isNotEmpty)
-                    Image.network(webHtmlElementStrategy: WebHtmlElementStrategy.fallback, 
+                    Image.network(
+                      webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                       q.imageUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => Container(
@@ -873,7 +985,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                           ),
                         ),
                         child: const Center(
-                          child: Icon(Icons.restaurant, size: 48, color: Colors.white70),
+                          child: Icon(
+                            Icons.restaurant,
+                            size: 48,
+                            color: Colors.white70,
+                          ),
                         ),
                       ),
                     )
@@ -890,7 +1006,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                         ),
                       ),
                       child: const Center(
-                        child: Icon(Icons.restaurant, size: 48, color: Colors.white70),
+                        child: Icon(
+                          Icons.restaurant,
+                          size: 48,
+                          color: Colors.white70,
+                        ),
                       ),
                     ),
 
@@ -917,7 +1037,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                     bottom: 12,
                     left: 14,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.65),
                         borderRadius: BorderRadius.circular(12),
@@ -926,10 +1049,16 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.camera_alt, color: Colors.amber, size: 14),
+                          const Icon(
+                            Icons.camera_alt,
+                            color: Colors.amber,
+                            size: 14,
+                          ),
                           const SizedBox(width: 6),
                           Text(
-                            isEn ? 'Question $index of $totalQuestions' : 'Pregunta $index de $totalQuestions',
+                            isEn
+                                ? 'Question $index of $totalQuestions'
+                                : 'Pregunta $index de $totalQuestions',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11.5,
@@ -996,10 +1125,7 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               ],
             ),
             alignment: Alignment.center,
-            child: Text(
-              profile.emoji,
-              style: const TextStyle(fontSize: 48),
-            ),
+            child: Text(profile.emoji, style: const TextStyle(fontSize: 48)),
           ),
           const SizedBox(height: 16),
 
@@ -1014,7 +1140,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            isEn ? 'Your authentic Quito foodie profile is:' : 'Tu perfil culinario quiteño es:',
+            isEn
+                ? 'Your authentic Quito foodie profile is:'
+                : 'Tu perfil culinario quiteño es:',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
@@ -1056,7 +1184,11 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                     isEn
                         ? 'with a ${profileById(_computation!.secundario)!.shortEn} soul'
                         : 'con alma de ${profileById(_computation!.secundario)!.shortEs}',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.primary),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -1075,23 +1207,38 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 // Sector preference pill
                 Container(
                   margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.amber.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.amber.shade700.withValues(alpha: 0.3)),
+                    border: Border.all(
+                      color: Colors.amber.shade700.withValues(alpha: 0.3),
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.location_on, size: 15, color: Colors.amber),
+                      const Icon(
+                        Icons.location_on,
+                        size: 15,
+                        color: Colors.amber,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         isEn
-                            ? (_selectedSector == 'Todo Quito' ? 'Your Zone: All Quito' : 'Your Zone: ${quitoZoneById(_selectedSector)?.nameEn ?? _selectedSector}')
-                            : (_selectedSector == 'Todo Quito' ? 'Tu Zona: Todo Quito' : 'Tu Zona: $_selectedSector'),
+                            ? (_selectedSector == 'Todo Quito'
+                                  ? 'Your Zone: All Quito'
+                                  : 'Your Zone: ${quitoZoneById(_selectedSector)?.nameEn ?? _selectedSector}')
+                            : (_selectedSector == 'Todo Quito'
+                                  ? 'Tu Zona: Todo Quito'
+                                  : 'Tu Zona: $_selectedSector'),
                         style: TextStyle(
-                          color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
+                          color: isDark
+                              ? Colors.amber.shade200
+                              : Colors.amber.shade900,
                           fontWeight: FontWeight.bold,
                           fontSize: 12.5,
                         ),
@@ -1107,7 +1254,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                   alignment: WrapAlignment.center,
                   children: profile.matchingTags.map((tag) {
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: AppTheme.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
@@ -1158,9 +1308,16 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
                 children: [
                   Text(
                     _isUserLoggedIn
-                        ? (isEn ? 'Explore Recommended Huecas' : '¡Explorar Huecas Recomendadas!')
-                        : (isEn ? 'Log In / Sign Up to Continue' : 'Iniciar Sesión / Registrarme'),
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                        ? (isEn
+                              ? 'Explore Recommended Huecas'
+                              : '¡Explorar Huecas Recomendadas!')
+                        : (isEn
+                              ? 'Log In / Sign Up to Continue'
+                              : 'Iniciar Sesión / Registrarme'),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Icon(
@@ -1205,7 +1362,10 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               ),
               child: Text(
                 isEn ? 'Retake Quiz' : 'Repetir Quiz',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
