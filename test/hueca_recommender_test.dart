@@ -1,0 +1,141 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hue_quito/models/user_food_profile.dart';
+import 'package:hue_quito/repositories/hueca_repository.dart';
+import 'package:hue_quito/services/hueca_recommender.dart';
+
+Hueca _hueca(
+  String id, {
+  String sector = 'Centro',
+  Map<String, double> perfil = const {},
+  int? picante,
+  String? ambiente,
+  List<String> horario = const [],
+  int? presupuesto,
+  bool isActive = true,
+  double rating = 4.0,
+}) =>
+    Hueca(
+      id: id,
+      name: 'Hueca $id',
+      description: const {'es': ''},
+      address: '',
+      sector: sector,
+      location: const GeoPoint(-0.22, -78.51),
+      phone: '',
+      schedule: const {},
+      mainDish: const {},
+      loyaltyCard: const {},
+      secretSticker: const {},
+      menuItems: const [],
+      tags: const [],
+      priceLevel: '\$',
+      rating: rating,
+      reviewCount: 0,
+      images: const [],
+      ownerId: '',
+      isActive: isActive,
+      metrics: const {},
+      perfil: perfil,
+      picante: picante,
+      ambiente: ambiente,
+      horario: horario,
+      presupuesto: presupuesto,
+    );
+
+const _sopero = UserFoodProfile(
+  scores: {'sopero': 0.6, 'aventurero': 0.4},
+  principal: 'sopero',
+  secundario: 'aventurero',
+  picante: 2,
+  ambiente: 'mercado',
+  horario: 'desayuno',
+  presupuesto: 1,
+  sector: 'Centro',
+);
+
+void main() {
+  test('coseno: iguales dan 1 y sin perfiles en común dan 0', () {
+    expect(HuecaRecommender.cosine({'sopero': 1}, {'sopero': 0.5}), closeTo(1, 1e-9));
+    expect(HuecaRecommender.cosine({'sopero': 1}, {'dulcero': 1}), 0);
+    expect(HuecaRecommender.cosine({}, {'dulcero': 1}), 0);
+  });
+
+  test('la hueca que encaja con el perfil queda primero y explica por qué', () {
+    final huecas = [
+      _hueca('dulce', perfil: {'dulcero': 1}, ambiente: 'cafeteria', sector: 'Norte'),
+      _hueca('caldos', perfil: {'sopero': 0.9, 'aventurero': 0.5}, ambiente: 'mercado', horario: ['desayuno']),
+    ];
+    final recs = HuecaRecommender.recommend(_sopero, huecas);
+    expect(recs.first.hueca.id, 'caldos');
+    expect(recs.first.reason(false), startsWith('Porque eres Sopero'));
+    expect(recs.first.reason(true), startsWith("Because you're a Soup Lover"));
+    expect(recs.first.score, greaterThan(recs.last.score));
+  });
+
+  test('las huecas sin etiquetas no rompen nada y quedan con menor prioridad', () {
+    final huecas = [
+      _hueca('vacia'),
+      _hueca('sin_sector', sector: ''),
+      _hueca('con_perfil', perfil: {'sopero': 1}, sector: 'Sur'),
+    ];
+    final recs = HuecaRecommender.recommend(_sopero, huecas);
+    expect(recs.length, 3);
+    expect(recs.first.hueca.id, 'con_perfil');
+    // La vacía solo suma por estar en la zona del usuario
+    final vacia = recs.firstWhere((r) => r.hueca.id == 'vacia');
+    expect(vacia.score, closeTo(HuecaRecommender.weightSector, 1e-9));
+    expect(vacia.reason(false), 'Porque queda en tu zona');
+    final sinSector = recs.firstWhere((r) => r.hueca.id == 'sin_sector');
+    expect(sinSector.score, 0);
+    expect(sinSector.reason(false), isNotEmpty);
+  });
+
+  test('sin perfil en la hueca se usan atributos y sector', () {
+    final soloAtributos = _hueca('attr', ambiente: 'mercado', picante: 2, presupuesto: 1, horario: ['desayuno']);
+    final rec = HuecaRecommender.score(_sopero, soloAtributos);
+    expect(rec.score, closeTo(HuecaRecommender.weightAttributes + HuecaRecommender.weightSector, 1e-9));
+    expect(rec.reason(false), contains('te gusta el ambiente de mercado'));
+  });
+
+  test('picante y presupuesto restan según la distancia', () {
+    final lejos = HuecaRecommender.score(_sopero, _hueca('x', picante: 0, presupuesto: 3, sector: 'Norte'));
+    // picante: 1 - 2/3, presupuesto: 1 - 2/2 → promedio 1/6
+    expect(lejos.score, closeTo(HuecaRecommender.weightAttributes / 6, 1e-9));
+  });
+
+  test('"Otro sector" da medio bono a todas', () {
+    const otro = UserFoodProfile(scores: {'dulcero': 1}, principal: 'dulcero', sector: 'Todo Quito');
+    final rec = HuecaRecommender.score(otro, _hueca('a', sector: 'Valles'));
+    expect(rec.score, closeTo(HuecaRecommender.weightSector * HuecaRecommender.otherSectorBonus, 1e-9));
+  });
+
+  test('deja fuera las inactivas y devuelve máximo 5', () {
+    final huecas = [
+      for (var i = 0; i < 8; i++) _hueca('h$i', perfil: {'sopero': i / 10}),
+      _hueca('cerrada', perfil: {'sopero': 1}, isActive: false),
+    ];
+    final recs = HuecaRecommender.recommend(_sopero, huecas);
+    expect(recs.length, 5);
+    expect(recs.any((r) => r.hueca.id == 'cerrada'), isFalse);
+  });
+
+  test('a igual puntaje gana la mejor calificada', () {
+    final recs = HuecaRecommender.recommend(
+      const UserFoodProfile(scores: {'sopero': 1}, principal: 'sopero'),
+      [_hueca('baja', rating: 3.1, sector: ''), _hueca('alta', rating: 4.9, sector: '')],
+    );
+    expect(recs.first.hueca.id, 'alta');
+  });
+
+  test('el perfil del usuario se guarda y se lee igual', () {
+    final back = UserFoodProfile.fromJson(_sopero.toJson())!;
+    expect(back.principal, 'sopero');
+    expect(back.secundario, 'aventurero');
+    expect(back.scores['aventurero'], 0.4);
+    expect(back.picante, 2);
+    expect(back.ambiente, 'mercado');
+    expect(back.sector, 'Centro');
+    expect(back.version, 2);
+  });
+}

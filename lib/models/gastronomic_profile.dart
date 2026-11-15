@@ -1,57 +1,184 @@
-import 'package:flutter/material.dart';
+import 'quiz_profiles.dart';
 
-class GastronomicProfile {
-  final String id;
-  final String titleEs;
-  final String titleEn;
-  final String descriptionEs;
-  final String descriptionEn;
-  final IconData icon;
-  final String emoji;
-  final List<String> matchingTags;
+export 'quiz_profiles.dart';
 
-  GastronomicProfile({
-    required this.id,
-    required this.titleEs,
-    required this.titleEn,
-    required this.descriptionEs,
-    required this.descriptionEn,
-    required this.icon,
-    required this.emoji,
-    required this.matchingTags,
+/// Tipos de pregunta del quiz.
+enum QuizQuestionType { single, imageChoice, slider, thisOrThat, multi }
+
+QuizQuestionType quizTypeFromString(String? raw) {
+  switch (raw) {
+    case 'image_choice':
+      return QuizQuestionType.imageChoice;
+    case 'slider':
+      return QuizQuestionType.slider;
+    case 'this_or_that':
+      return QuizQuestionType.thisOrThat;
+    case 'multi':
+      return QuizQuestionType.multi;
+    default:
+      return QuizQuestionType.single;
+  }
+}
+
+String quizTypeToString(QuizQuestionType type) {
+  switch (type) {
+    case QuizQuestionType.imageChoice:
+      return 'image_choice';
+    case QuizQuestionType.slider:
+      return 'slider';
+    case QuizQuestionType.thisOrThat:
+      return 'this_or_that';
+    case QuizQuestionType.multi:
+      return 'multi';
+    case QuizQuestionType.single:
+      return 'single';
+  }
+}
+
+/// Lee un mapa de pesos {perfil: número} desde Firestore, ignorando valores raros.
+Map<String, double> _readWeights(dynamic raw) {
+  if (raw is! Map) return {};
+  final out = <String, double>{};
+  raw.forEach((k, v) {
+    final n = v is num ? v.toDouble() : double.tryParse(v?.toString() ?? '');
+    if (n != null && n > 0) out[k.toString()] = n;
   });
+  return out;
 }
 
 class QuizOption {
   final String id;
   final String textEs;
   final String textEn;
-  final String profileId;
   final String emoji;
+  final String? imageUrl;
+
+  /// Puntos que reparte la opción entre perfiles (0 a 3 por perfil).
+  final Map<String, double> weights;
+
+  /// Atributos que no son perfil: picante (0-3), ambiente, horario, presupuesto (1-3).
+  final Map<String, dynamic> tags;
 
   QuizOption({
     required this.id,
     required this.textEs,
     required this.textEn,
-    required this.profileId,
     required this.emoji,
-  });
+    String? profileId,
+    Map<String, num>? weights,
+    this.imageUrl,
+    Map<String, dynamic>? tags,
+  })  : weights = weights != null
+            ? weights.map((k, v) => MapEntry(k, v.toDouble()))
+            : {(profileId ?? 'aventurero'): 1.0},
+        tags = tags ?? const {};
+
+  String text(bool isEn) => isEn ? textEn : textEs;
+
+  /// Perfil que más suma esta opción (lo usa el admin viejo y la app v5).
+  String get profileId {
+    String? best;
+    double bestValue = -1;
+    for (final id in quizProfileIds) {
+      final v = weights[id] ?? 0;
+      if (v > bestValue) {
+        best = id;
+        bestValue = v;
+      }
+    }
+    if (bestValue <= 0) {
+      return weights.isNotEmpty ? weights.keys.first : 'aventurero';
+    }
+    return best!;
+  }
 
   Map<String, dynamic> toMap() => {
-    'id': id,
-    'textEs': textEs,
-    'textEn': textEn,
-    'profileId': profileId,
-    'emoji': emoji,
-  };
+        'id': id,
+        'text_es': textEs,
+        'text_en': textEn,
+        'emoji': emoji,
+        'imageUrl': imageUrl,
+        'weights': weights,
+        'tags': tags,
+        // Se guarda también el perfil principal, para leerlo de un vistazo
+        'profileId': profileId,
+      };
 
-  factory QuizOption.fromMap(Map<String, dynamic> map, [String? fallbackId]) => QuizOption(
-    id: map['id']?.toString() ?? fallbackId ?? '',
-    textEs: map['textEs']?.toString() ?? '',
-    textEn: map['textEn']?.toString() ?? '',
-    profileId: map['profileId']?.toString() ?? 'aventurero',
-    emoji: map['emoji']?.toString() ?? '🍽️',
-  );
+  /// Acepta el formato nuevo (text_es, weights) y el viejo (textEs, profileId).
+  factory QuizOption.fromMap(Map<String, dynamic> map, [String? fallbackId]) {
+    // Si trae 'weights' es formato nuevo (aunque esté vacío: esa opción no suma puntos)
+    final weights = map['weights'] is Map ? _readWeights(map['weights']) : null;
+    return QuizOption(
+      id: map['id']?.toString() ?? fallbackId ?? '',
+      textEs: (map['text_es'] ?? map['textEs'])?.toString() ?? '',
+      textEn: (map['text_en'] ?? map['textEn'])?.toString() ?? '',
+      emoji: map['emoji']?.toString() ?? '🍽️',
+      imageUrl: (map['imageUrl']?.toString().isNotEmpty ?? false) ? map['imageUrl'].toString() : null,
+      weights: weights,
+      profileId: map['profileId']?.toString() ?? 'aventurero',
+      tags: map['tags'] is Map ? Map<String, dynamic>.from(map['tags'] as Map) : null,
+    );
+  }
+
+  QuizOption copyWith({
+    String? id,
+    String? textEs,
+    String? textEn,
+    String? emoji,
+    String? imageUrl,
+    Map<String, num>? weights,
+    Map<String, dynamic>? tags,
+  }) =>
+      QuizOption(
+        id: id ?? this.id,
+        textEs: textEs ?? this.textEs,
+        textEn: textEn ?? this.textEn,
+        emoji: emoji ?? this.emoji,
+        imageUrl: imageUrl ?? this.imageUrl,
+        weights: weights ?? this.weights,
+        tags: tags ?? this.tags,
+      );
+}
+
+/// Condición para que una pregunta aparezca: el perfil debe tener al menos [minShare] del total.
+class QuizShowIf {
+  final String profile;
+  final double minShare;
+
+  const QuizShowIf({required this.profile, required this.minShare});
+
+  Map<String, dynamic> toMap() => {'profile': profile, 'minShare': minShare};
+
+  static QuizShowIf? fromMap(dynamic raw) {
+    if (raw is! Map || raw['profile'] == null) return null;
+    final share = raw['minShare'];
+    return QuizShowIf(
+      profile: raw['profile'].toString(),
+      minShare: share is num ? share.toDouble() : double.tryParse(share?.toString() ?? '') ?? 0.3,
+    );
+  }
+}
+
+/// Configuración de una pregunta tipo slider. Cada valor del slider usa la opción del mismo
+/// índice (valor - min) para sumar pesos, y además guarda el valor en el atributo indicado.
+class QuizSliderConfig {
+  final int min;
+  final int max;
+  final String attribute;
+
+  const QuizSliderConfig({this.min = 0, this.max = 3, this.attribute = 'picante'});
+
+  Map<String, dynamic> toMap() => {'min': min, 'max': max, 'attribute': attribute};
+
+  static QuizSliderConfig? fromMap(dynamic raw) {
+    if (raw is! Map) return null;
+    int readInt(dynamic v, int fallback) => v is num ? v.toInt() : int.tryParse(v?.toString() ?? '') ?? fallback;
+    return QuizSliderConfig(
+      min: readInt(raw['min'], 0),
+      max: readInt(raw['max'], 3),
+      attribute: raw['attribute']?.toString() ?? 'picante',
+    );
+  }
 }
 
 class QuizQuestion {
@@ -61,6 +188,13 @@ class QuizQuestion {
   final String titleEn;
   final String imageUrl;
   final List<QuizOption> options;
+  final QuizQuestionType type;
+  final bool active;
+
+  /// 'core' (entra en el sorteo de las 8) o 'extra' (solo completa si faltan core).
+  final String pool;
+  final QuizShowIf? showIf;
+  final QuizSliderConfig? slider;
 
   QuizQuestion({
     required this.id,
@@ -69,27 +203,53 @@ class QuizQuestion {
     required this.titleEn,
     required this.imageUrl,
     required this.options,
+    this.type = QuizQuestionType.single,
+    this.active = true,
+    this.pool = 'core',
+    this.showIf,
+    this.slider,
   });
 
-  Map<String, dynamic> toMap() => {
-    'id': id,
-    'order': order,
-    'titleEs': titleEs,
-    'titleEn': titleEn,
-    'imageUrl': imageUrl,
-    'options': options.map((o) => o.toMap()).toList(),
-  };
+  String title(bool isEn) => isEn ? titleEn : titleEs;
+  bool get isConditional => showIf != null;
 
-  factory QuizQuestion.fromMap(Map<String, dynamic> map, String docId) => QuizQuestion(
-    id: docId,
-    order: map['order'] is int ? map['order'] as int : int.tryParse(map['order']?.toString() ?? '0') ?? 0,
-    titleEs: map['titleEs']?.toString() ?? '',
-    titleEn: map['titleEn']?.toString() ?? '',
-    imageUrl: map['imageUrl']?.toString() ?? '',
-    options: (map['options'] as List<dynamic>? ?? [])
-        .map((o) => QuizOption.fromMap(Map<String, dynamic>.from(o as Map)))
-        .toList(),
-  );
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'order': order,
+        'active': active,
+        'type': quizTypeToString(type),
+        'text_es': titleEs,
+        'text_en': titleEn,
+        'imageUrl': imageUrl,
+        'pool': pool,
+        'showIf': showIf?.toMap(),
+        'options': options.map((o) => o.toMap()).toList(),
+        if (slider != null) 'slider': slider!.toMap(),
+        'version': 2,
+      };
+
+  /// Acepta el formato nuevo y el viejo (titleEs, una opción = un perfil).
+  factory QuizQuestion.fromMap(Map<String, dynamic> map, String docId) {
+    final rawOptions = map['options'] as List<dynamic>? ?? [];
+    final type = quizTypeFromString(map['type']?.toString());
+    return QuizQuestion(
+      id: docId,
+      order: map['order'] is int ? map['order'] as int : int.tryParse(map['order']?.toString() ?? '0') ?? 0,
+      titleEs: (map['text_es'] ?? map['titleEs'])?.toString() ?? '',
+      titleEn: (map['text_en'] ?? map['titleEn'])?.toString() ?? '',
+      imageUrl: map['imageUrl']?.toString() ?? '',
+      options: [
+        for (var i = 0; i < rawOptions.length; i++)
+          if (rawOptions[i] is Map) QuizOption.fromMap(Map<String, dynamic>.from(rawOptions[i] as Map), 'o$i'),
+      ],
+      type: type,
+      active: map['active'] != false,
+      pool: map['pool']?.toString() == 'extra' ? 'extra' : 'core',
+      showIf: QuizShowIf.fromMap(map['showIf']),
+      slider: QuizSliderConfig.fromMap(map['slider']) ??
+          (type == QuizQuestionType.slider ? const QuizSliderConfig() : null),
+    );
+  }
 
   QuizQuestion copyWith({
     String? id,
@@ -98,6 +258,12 @@ class QuizQuestion {
     String? titleEn,
     String? imageUrl,
     List<QuizOption>? options,
+    QuizQuestionType? type,
+    bool? active,
+    String? pool,
+    QuizShowIf? showIf,
+    bool clearShowIf = false,
+    QuizSliderConfig? slider,
   }) {
     return QuizQuestion(
       id: id ?? this.id,
@@ -106,72 +272,14 @@ class QuizQuestion {
       titleEn: titleEn ?? this.titleEn,
       imageUrl: imageUrl ?? this.imageUrl,
       options: options ?? this.options,
+      type: type ?? this.type,
+      active: active ?? this.active,
+      pool: pool ?? this.pool,
+      showIf: clearShowIf ? null : (showIf ?? this.showIf),
+      slider: slider ?? this.slider,
     );
   }
 }
-
-final List<GastronomicProfile> hueQuitoProfiles = [
-  GastronomicProfile(
-    id: 'sopero',
-    titleEs: 'El Sopero',
-    titleEn: 'The Soup Lover',
-    descriptionEs: 'Para ti no hay almuerzo completo si no empieza (o termina) con un buen caldo. Crees fielmente que una buena sopa revive a cualquiera.',
-    descriptionEn: 'For you, no meal is complete without a hot soup. You truly believe a good broth can bring anyone back to life.',
-    icon: Icons.ramen_dining,
-    emoji: '🥣',
-    matchingTags: ['sopas', 'caldos', 'locro', 'encebollado', 'yahuarlocro', 'sancochos'],
-  ),
-  GastronomicProfile(
-    id: 'carnivoro',
-    titleEs: 'El Carnívoro',
-    titleEn: 'The Meat King',
-    descriptionEs: 'Buscas platos fuertes, contundentes y donde la carne sea la estrella. Tu plato siempre tiene que ir bien "puesto".',
-    descriptionEn: 'You look for heavy, fulfilling dishes where meat is the main star. Your plate always has to be well-served.',
-    icon: Icons.kebab_dining,
-    emoji: '🍖',
-    matchingTags: ['hornado', 'fritada', 'carnes', 'churrasco', 'asados', 'menestras', 'parrilladas'],
-  ),
-  GastronomicProfile(
-    id: 'callejero',
-    titleEs: 'El Callejero',
-    titleEn: 'The Street Foodie',
-    descriptionEs: 'Eres fan del "con todo". Te encanta la comida rápida, contundente y perfecta para rematar la noche o calmar un antojo fuerte.',
-    descriptionEn: 'You love fast, heavy food perfect for ending the night or satisfying a huge craving.',
-    icon: Icons.fastfood,
-    emoji: '🍔',
-    matchingTags: ['hamburguesas', 'pizzas', 'pollo frito', 'salchipapas', 'comida rápida', 'alitas'],
-  ),
-  GastronomicProfile(
-    id: 'dulcero',
-    titleEs: 'El Dulcero',
-    titleEn: 'The Sweet Tooth',
-    descriptionEs: 'Siempre tienes "un huequito extra" para el postre o un buen café. Tu paseo perfecto incluye caminar buscando algo dulce.',
-    descriptionEn: 'You always have "extra room" for dessert or coffee. Your perfect walk involves looking for a sweet treat.',
-    icon: Icons.icecream,
-    emoji: '🍰',
-    matchingTags: ['postres', 'helados', 'dulces', 'cafes', 'quesadillas', 'empanadas dulces'],
-  ),
-  GastronomicProfile(
-    id: 'picador',
-    titleEs: 'El Picador Clásico',
-    titleEn: 'The Classic Snacker',
-    descriptionEs: 'Prefieres ir de hueca en hueca probando "picaditas" y antojitos tradicionales. No te comprometes con un solo plato gigante.',
-    descriptionEn: 'You prefer going from spot to spot trying traditional snacks rather than committing to one huge meal.',
-    icon: Icons.tapas,
-    emoji: '🥟',
-    matchingTags: ['empanadas', 'humitas', 'corvinas', 'tamales', 'motes', 'antojitos', 'quimbolitos'],
-  ),
-  GastronomicProfile(
-    id: 'aventurero',
-    titleEs: 'El Aventurero',
-    titleEn: 'The Adventurer',
-    descriptionEs: 'No le tienes miedo a nada. Te encanta el ambiente del mercado, los sabores intensos y esos platos extremos que otros evitan.',
-    descriptionEn: 'You fear nothing. You love the market vibe, intense flavors, and extreme dishes that others avoid.',
-    icon: Icons.local_fire_department,
-    emoji: '🤠',
-    matchingTags: ['tripa mishqui', 'cuy', 'menudencias', 'ceviche', 'guatita', 'mercado'],
-  ),
-];
 
 final List<QuizQuestion> defaultQuizQuestions = [
   QuizQuestion(

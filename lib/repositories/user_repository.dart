@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hue_quito/repositories/route_repository.dart';
 import 'package:hue_quito/services/loyalty_service.dart';
+import 'package:hue_quito/models/user_food_profile.dart';
 
 class UserModel {
   final String uid;
@@ -21,6 +22,9 @@ class UserModel {
   final String? managedHuecaId;
   final String? managedBranchId;
 
+  /// Perfil gastronómico del quiz nuevo (null si nunca lo hizo).
+  final UserFoodProfile? foodProfile;
+
   UserModel({
     required this.uid,
     required this.name,
@@ -34,7 +38,16 @@ class UserModel {
     this.role = 'user',
     this.managedHuecaId,
     this.managedBranchId,
+    this.foodProfile,
   });
+
+  /// Perfil del quiz nuevo o, si no lo tiene, el armado con la persona del quiz viejo.
+  UserFoodProfile? get effectiveFoodProfile {
+    if (foodProfile != null) return foodProfile;
+    final persona = preferences['persona']?.toString() ?? '';
+    if (persona.isEmpty) return null;
+    return UserFoodProfile.fromLegacyPersona(persona, sector: preferences['sector']?.toString());
+  }
 
   /// Sin foto (o con la imagen genérica de antes) se muestran las iniciales del nombre.
   static String _avatarOrInitials(String? url, String? name) {
@@ -58,6 +71,7 @@ class UserModel {
       subscribedHuecas: List<String>.from(data['subscribedHuecas'] ?? []),
       managedHuecaId: data['managedHuecaId'] as String?,
       managedBranchId: data['managedBranchId'] as String?,
+      foodProfile: UserFoodProfile.fromMap(data['perfilGastronomico']),
     );
   }
 }
@@ -306,6 +320,41 @@ class UserRepository {
       return user.role == 'business';
     }
     return false;
+  }
+
+  static const String guestFoodProfileKey = 'guest_food_profile';
+
+  /// Guarda el perfil del quiz. Con sesión va a Firestore (y también deja `preferences.persona`
+  /// con el principal, que usan la app v5 y el inicio). Siempre queda una copia local.
+  Future<void> saveFoodProfile(UserFoodProfile profile) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(guestFoodProfileKey, profile.toJson());
+      await prefs.setString('guest_persona', profile.principal);
+      await prefs.setString('last_selected_persona', profile.principal);
+      if (profile.sector != null) {
+        await prefs.setString('guest_sector', profile.sector!);
+        await prefs.setString('last_selected_sector', profile.sector!);
+      }
+    } catch (_) {}
+
+    final user = _auth.currentUser;
+    if (user == null) return;
+    await _db.collection('users').doc(user.uid).update({
+      'perfilGastronomico': profile.toMap(serverTime: true),
+      'preferences.persona': profile.principal,
+      if (profile.sector != null) 'preferences.sector': profile.sector,
+    });
+  }
+
+  /// Perfil del quiz guardado en este teléfono (invitado o última vez que se hizo).
+  static Future<UserFoodProfile?> loadLocalFoodProfile() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return UserFoodProfile.fromJson(prefs.getString(guestFoodProfileKey));
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> updatePreferences(Map<String, dynamic> newPrefs) async {
@@ -947,6 +996,11 @@ class UserRepository {
       if (guestSector != null && guestSector.isNotEmpty && (userPrefs['sector']?.toString() ?? '').isEmpty) {
         prefUpdates['preferences.sector'] = guestSector;
         await prefs.setString('last_selected_sector', guestSector);
+      }
+      // Perfil del quiz nuevo: se sube solo si la cuenta todavía no tiene uno
+      final guestProfile = UserFoodProfile.fromJson(prefs.getString(guestFoodProfileKey));
+      if (guestProfile != null && userData['perfilGastronomico'] == null) {
+        prefUpdates['perfilGastronomico'] = guestProfile.toMap(serverTime: true);
       }
       if (prefUpdates.isNotEmpty) {
         await docRef.update(prefUpdates);

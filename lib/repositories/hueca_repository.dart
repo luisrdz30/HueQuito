@@ -84,6 +84,19 @@ class Hueca {
   final List<HuecaBranch> branches;
   final Map<String, dynamic> subscription;
 
+  // Etiquetas para el quiz y las recomendaciones (todas opcionales)
+  /// Qué tanto encaja con cada perfil gastronómico, de 0 a 1.
+  final Map<String, double> perfil;
+  /// Nivel de ají: 0 a 3.
+  final int? picante;
+  /// mercado | barrio | al_paso | cafeteria
+  final String? ambiente;
+  /// desayuno | almuerzo | tarde | noche
+  final List<String> horario;
+  /// 1 (económico) a 3.
+  final int? presupuesto;
+  final List<String> platosEstrella;
+
   Hueca({
     required this.id,
     required this.name,
@@ -109,7 +122,30 @@ class Hueca {
     required this.metrics,
     this.branches = const [],
     this.subscription = const {},
+    this.perfil = const {},
+    this.picante,
+    this.ambiente,
+    this.horario = const [],
+    this.presupuesto,
+    this.platosEstrella = const [],
   });
+
+  static Map<String, double> _readPerfil(dynamic raw) {
+    if (raw is! Map) return const {};
+    final out = <String, double>{};
+    raw.forEach((k, v) {
+      if (v is num) out[k.toString()] = v.toDouble().clamp(0.0, 1.0);
+    });
+    return out;
+  }
+
+  static int? _readInt(dynamic v) => v is num ? v.toInt() : int.tryParse(v?.toString() ?? '');
+
+  static List<String> _readStrings(dynamic v) {
+    if (v is List) return v.map((e) => e.toString()).where((e) => e.isNotEmpty).toList();
+    if (v is String && v.isNotEmpty) return [v];
+    return const [];
+  }
 
   List<HuecaBranch> get allBranches {
     if (branches.isNotEmpty) return branches;
@@ -484,6 +520,12 @@ class Hueca {
       subscription: data['subscription'] is Map
           ? Map<String, dynamic>.from(data['subscription'])
           : {},
+      perfil: _readPerfil(data['perfil']),
+      picante: _readInt(data['picante']),
+      ambiente: (data['ambiente']?.toString().isNotEmpty ?? false) ? data['ambiente'].toString() : null,
+      horario: _readStrings(data['horario']),
+      presupuesto: _readInt(data['presupuesto']),
+      platosEstrella: _readStrings(data['platosEstrella']),
     );
   }
 
@@ -513,6 +555,13 @@ class Hueca {
       'metrics': metrics,
       'branches': branches.map((b) => b.toMap()).toList(),
       'subscription': subscription,
+      // Solo se escriben si existen, para no crear campos vacíos al guardar
+      if (perfil.isNotEmpty) 'perfil': perfil,
+      if (picante != null) 'picante': picante,
+      if (ambiente != null) 'ambiente': ambiente,
+      if (horario.isNotEmpty) 'horario': horario,
+      if (presupuesto != null) 'presupuesto': presupuesto,
+      if (platosEstrella.isNotEmpty) 'platosEstrella': platosEstrella,
     };
   }
 }

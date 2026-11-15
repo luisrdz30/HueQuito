@@ -21,8 +21,9 @@ void main() {
 
       final map = option.toMap();
       expect(map['id'], 'opt_test_1');
-      expect(map['textEs'], 'Un hornado con cuero reventado');
-      expect(map['textEn'], 'Roast pork with crispy crackling');
+      expect(map['text_es'], 'Un hornado con cuero reventado');
+      expect(map['text_en'], 'Roast pork with crispy crackling');
+      expect(map['weights'], {'carnivoro': 1.0});
       expect(map['profileId'], 'carnivoro');
       expect(map['emoji'], '🍖');
 
@@ -61,7 +62,7 @@ void main() {
       final map = question.toMap();
       expect(map['id'], 'q_custom_100');
       expect(map['order'], 5);
-      expect(map['titleEs'], '¿Qué tomas para acompañar tu comida?');
+      expect(map['text_es'], '¿Qué tomas para acompañar tu comida?');
       expect(map['options'].length, 2);
 
       final restored = QuizQuestion.fromMap(map, 'q_custom_100');
