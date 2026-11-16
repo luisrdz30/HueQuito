@@ -59,16 +59,34 @@ class _QuizStyle {
       );
 }
 
-Widget _emojiBadge(String emoji, {double size = 44}) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppTheme.primary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      alignment: Alignment.center,
-      child: Text(emoji, style: TextStyle(fontSize: size / 2)),
-    );
+/// Foto de la opción si la tiene (URL o asset), si no el emoji. Si la foto falla, vuelve al emoji.
+Widget quizOptionVisual(QuizOption option, {required double size, double radius = 12, Color? background}) {
+  Widget emoji() => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: background ?? AppTheme.primary.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        alignment: Alignment.center,
+        child: Text(option.emoji, style: TextStyle(fontSize: size / 2)),
+      );
+  final url = option.imageUrl;
+  if (url == null || url.isEmpty) return emoji();
+  final image = url.startsWith('assets/')
+      ? Image.asset(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, _, _) => emoji())
+      : Image.network(
+          url,
+          webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => emoji(),
+        );
+  return ClipRRect(borderRadius: BorderRadius.circular(radius), child: image);
+}
+
+Widget _emojiBadge(QuizOption option, {double size = 44}) => quizOptionVisual(option, size: size);
 
 Widget _primaryButton(String label, VoidCallback? onPressed) => SizedBox(
       width: double.infinity,
@@ -112,7 +130,7 @@ class _SingleView extends StatelessWidget {
                 decoration: style.card(),
                 child: Row(
                   children: [
-                    _emojiBadge(option.emoji),
+                    _emojiBadge(option),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(
@@ -176,13 +194,16 @@ class _ImageChoiceView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: option.imageUrl != null
-                        ? Image.network(
-                            webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
-                            option.imageUrl!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => _fallback(option.emoji),
-                          )
+                    child: (option.imageUrl?.isNotEmpty ?? false)
+                        ? (option.imageUrl!.startsWith('assets/')
+                            ? Image.asset(option.imageUrl!,
+                                fit: BoxFit.cover, errorBuilder: (_, _, _) => _fallback(option.emoji))
+                            : Image.network(
+                                webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+                                option.imageUrl!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => _fallback(option.emoji),
+                              ))
                         : _fallback(option.emoji),
                   ),
                   Padding(
@@ -253,7 +274,12 @@ class _SliderViewState extends State<_SliderView> {
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
-                child: Text(emoji, key: ValueKey(emoji), style: const TextStyle(fontSize: 64)),
+                child: (_option?.imageUrl?.isNotEmpty ?? false)
+                    ? SizedBox(
+                        key: ValueKey(_option!.id),
+                        child: quizOptionVisual(_option!, size: 110, radius: 16),
+                      )
+                    : Text(emoji, key: ValueKey(emoji), style: const TextStyle(fontSize: 64)),
               ),
               const SizedBox(height: 8),
               Text(
@@ -338,7 +364,9 @@ class _ThisOrThatView extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(options[i].emoji, style: const TextStyle(fontSize: 54)),
+                      (options[i].imageUrl?.isNotEmpty ?? false)
+                          ? quizOptionVisual(options[i], size: 104, radius: 14)
+                          : Text(options[i].emoji, style: const TextStyle(fontSize: 54)),
                       const SizedBox(height: 10),
                       Text(
                         options[i].text(isEn),
@@ -408,7 +436,7 @@ class _MultiViewState extends State<_MultiView> {
                 decoration: style.card(selected: _picked.contains(option.id)),
                 child: Row(
                   children: [
-                    _emojiBadge(option.emoji),
+                    _emojiBadge(option),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Text(

@@ -78,17 +78,26 @@ class QuizRepository {
     await _collection.doc(id).delete();
   }
 
-  Future<void> resetToDefaults() async {
-    final snapshot = await _collection.get();
-    final batch = _firestore.batch();
-    for (var doc in snapshot.docs) {
-      batch.delete(doc.reference);
+  /// Cuántas preguntas hay guardadas de verdad en la colección nueva. Con 0, el quiz usa el
+  /// banco inicial que viene en el código y el admin no debe editar sueltas (crearía una sola).
+  Stream<int> streamStoredCount() {
+    try {
+      return _collection.snapshots().map((s) => s.docs.length).handleError((_) {});
+    } catch (_) {
+      return Stream.value(0);
     }
-    for (var q in quizSeedBankV2) {
-      batch.set(_collection.doc(q.id), q.toMap());
+  }
+
+  /// Guarda el orden nuevo (1, 2, 3...) de todas las preguntas en un solo lote.
+  Future<void> saveOrder(List<QuizQuestion> ordered) async {
+    final batch = _firestore.batch();
+    for (var i = 0; i < ordered.length; i++) {
+      batch.update(_collection.doc(ordered[i].id), {'order': i + 1});
     }
     await batch.commit();
   }
+
+  Future<void> setActive(String id, bool active) => _collection.doc(id).update({'active': active});
 
   /// Carga el banco inicial en la colección nueva. Idempotente: no pisa las que ya existen.
   Future<QuizMigrationReport> importSeedBank() async {

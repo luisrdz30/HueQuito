@@ -208,6 +208,11 @@ final quizQuestionsStreamProvider = StreamProvider<List<QuizQuestion>>((ref) {
   return repo.streamQuestions();
 });
 
+/// Preguntas guardadas en Firestore (0 = el quiz todavía usa el banco del código).
+final quizStoredCountProvider = StreamProvider<int>((ref) {
+  return ref.watch(quizRepositoryProvider).streamStoredCount();
+});
+
 // CUSTOM USER TOURS PROVIDER
 final userToursStreamProvider = StreamProvider<List<RouteModel>>((ref) {
   final user = ref.watch(currentUserProvider).value;

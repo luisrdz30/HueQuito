@@ -222,6 +222,7 @@ void main() {
         ProviderScope(
           overrides: [
             quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(defaultQuizQuestions)),
+            quizStoredCountProvider.overrideWith((ref) => Stream.value(defaultQuizQuestions.length)),
           ],
           child: const MaterialApp(
             home: AdminQuizScreen(),
@@ -246,9 +247,66 @@ void main() {
       expect(find.text('Pregunta #3'), findsOneWidget);
       expect(find.text('Pregunta #4'), findsOneWidget);
 
-      // Check profile assignment pills
-      expect(find.text('Sopero'), findsWidgets);
-      expect(find.text('Carnívoro'), findsWidgets);
+      // Pesos por perfil en cada opción
+      expect(find.textContaining('Sopero 1'), findsWidgets);
+      expect(find.textContaining('Carnívoro 1'), findsWidgets);
+
+      // Herramientas nuevas
+      expect(find.text('Simular distribución'), findsOneWidget);
+      expect(find.text('Traer preguntas viejas'), findsOneWidget);
+      // Con preguntas guardadas no sale el aviso del banco del código
+      expect(find.text('Cargar preguntas a la base'), findsNothing);
+    });
+
+    testWidgets('AdminQuizScreen sin preguntas guardadas pide cargar el banco y bloquea la edición',
+        (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(defaultQuizQuestions)),
+            quizStoredCountProvider.overrideWith((ref) => Stream.value(0)),
+          ],
+          child: const MaterialApp(home: AdminQuizScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cargar preguntas a la base'), findsOneWidget);
+      final newButton = tester.widget<ElevatedButton>(
+        find.ancestor(of: find.text('Nueva Pregunta'), matching: find.byWidgetPredicate((w) => w is ElevatedButton)),
+      );
+      expect(newButton.onPressed, isNull);
+    });
+
+    testWidgets('El formulario de pregunta muestra tipos, pesos y etiquetas', (tester) async {
+      tester.view.physicalSize = const Size(1000, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            quizQuestionsStreamProvider.overrideWith((ref) => Stream.value(defaultQuizQuestions)),
+            quizStoredCountProvider.overrideWith((ref) => Stream.value(4)),
+          ],
+          child: const MaterialApp(home: AdminQuizScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Editar pregunta').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Editar Pregunta'), findsOneWidget);
+      expect(find.text('Cuadrícula con fotos'), findsOneWidget);
+      expect(find.text('Esto o aquello'), findsOneWidget);
+      // Al pasar a "Esto o aquello" quedan solo 2 opciones
+      await tester.tap(find.text('Esto o aquello'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Solo si va ganando un perfil'), findsOneWidget);
+      expect(find.text('Opciones (2)'), findsOneWidget);
+      expect(find.text('Puntos por perfil (0 a 3)'), findsOneWidget);
     });
   });
 }

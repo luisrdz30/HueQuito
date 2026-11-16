@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:hue_quito/models/quito_zones.dart';
+import 'package:hue_quito/models/gastronomic_profile.dart';
+import 'package:hue_quito/screens/admin/admin_quiz_screen.dart'
+    show quizAmbienteLabels, quizHorarioLabels, quizPresupuestoLabels;
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/repositories/user_repository.dart';
@@ -47,6 +50,14 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
 
   Map<String, String> _schedule = {};
   List<String> _tags = [];
+
+  // Etiquetas del quiz (las usa "Para ti" para recomendar)
+  Map<String, double> _perfil = {};
+  int? _picante;
+  String? _ambiente;
+  Set<String> _horario = {};
+  int? _presupuesto;
+  late TextEditingController _platosEstrellaController;
 
   final List<String> _days = [
     'Lunes',
@@ -121,6 +132,13 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
 
     _tags = (h != null && h.tags.isNotEmpty) ? List<String>.from(h.tags) : ['Tradicional'];
 
+    _perfil = {for (final id in quizProfileIds) id: (h?.perfil[id] ?? 0).clamp(0, 1).toDouble()};
+    _picante = h?.picante;
+    _ambiente = quizAmbienteLabels.containsKey(h?.ambiente) ? h!.ambiente : null;
+    _horario = {...?h?.horario.where(quizHorarioLabels.containsKey)};
+    _presupuesto = quizPresupuestoLabels.containsKey(h?.presupuesto) ? h!.presupuesto : null;
+    _platosEstrellaController = TextEditingController(text: (h?.platosEstrella ?? const []).join(', '));
+
     _initSchedule(h);
   }
 
@@ -153,6 +171,7 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
 
   @override
   void dispose() {
+    _platosEstrellaController.dispose();
     _nameController.dispose();
     _addressController.dispose();
     _phoneController.dispose();
@@ -1206,6 +1225,15 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
           'descriptionEn': _mainDishDescEnController.text.trim(),
         },
         'images': images,
+        // Etiquetas del quiz: lo que se deja vacío se borra para no dejar valores viejos
+        'perfil': _perfil.values.any((v) => v > 0)
+            ? {for (final e in _perfil.entries) e.key: e.value}
+            : FieldValue.delete(),
+        'picante': _picante ?? FieldValue.delete(),
+        'ambiente': _ambiente ?? FieldValue.delete(),
+        'horario': _horario.isNotEmpty ? quizHorarioLabels.keys.where(_horario.contains).toList() : FieldValue.delete(),
+        'presupuesto': _presupuesto ?? FieldValue.delete(),
+        'platosEstrella': _platosList().isNotEmpty ? _platosList() : FieldValue.delete(),
         if (isNew) ...{
           'rating': 5.0,
           'reviewCount': 0,
@@ -2009,6 +2037,11 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
                             ),
                           ),
 
+                          const SizedBox(height: 16),
+                          _buildSectionTitle('Etiquetas del quiz (para "Para ti")'),
+                          const SizedBox(height: 8),
+                          _buildCardSection(child: _buildQuizTags()),
+
                           const SizedBox(height: 14),
                         ],
                       ),
@@ -2044,6 +2077,100 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
                 ),
               ),
             ),
+    );
+  }
+
+  List<String> _platosList() => _platosEstrellaController.text
+      .split(',')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+
+  Widget _quizDropdown<T>(String label, T? value, Map<T, String> items, ValueChanged<T?> onChanged) {
+    return DropdownButtonFormField<T?>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: _inputDecoration(label, Icons.label_outline),
+      items: [
+        const DropdownMenuItem(value: null, child: Text('Sin dato')),
+        for (final e in items.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
+      ],
+      onChanged: onChanged,
+    );
+  }
+
+  Widget _buildQuizTags() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Qué tanto encaja la hueca con cada perfil (0 = nada, 1 = es justo eso). '
+          'Si dejas todo en 0, la app lo estima por el menú y los tags, y suele fallar.',
+          style: TextStyle(color: Colors.blueGrey, fontSize: 12),
+        ),
+        const SizedBox(height: 8),
+        for (final p in hueQuitoProfiles)
+          Row(
+            children: [
+              SizedBox(width: 112, child: Text('${p.emoji} ${p.shortEs}', style: const TextStyle(fontSize: 13))),
+              Expanded(
+                child: Slider(
+                  value: _perfil[p.id] ?? 0,
+                  min: 0,
+                  max: 1,
+                  divisions: 4,
+                  activeColor: p.color,
+                  label: (_perfil[p.id] ?? 0).toStringAsFixed(2),
+                  onChanged: (v) => setState(() => _perfil[p.id] = v),
+                ),
+              ),
+              SizedBox(
+                width: 34,
+                child: Text((_perfil[p.id] ?? 0).toStringAsFixed(2),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _quizDropdown<int>('🌶️ Picante', _picante,
+                  const {0: '0 · No pica', 1: '1 · Poco', 2: '2 · Pica', 3: '3 · Pica fuerte'},
+                  (v) => setState(() => _picante = v)),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _quizDropdown<int>('Presupuesto', _presupuesto, quizPresupuestoLabels,
+                  (v) => setState(() => _presupuesto = v)),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _quizDropdown<String>('Ambiente', _ambiente, quizAmbienteLabels, (v) => setState(() => _ambiente = v)),
+        const SizedBox(height: 10),
+        const Text('Horario fuerte', style: TextStyle(color: Colors.blueGrey, fontSize: 12)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final e in quizHorarioLabels.entries)
+              FilterChip(
+                label: Text(e.value),
+                selected: _horario.contains(e.key),
+                onSelected: (v) => setState(() => v ? _horario.add(e.key) : _horario.remove(e.key)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _buildTextField(
+          controller: _platosEstrellaController,
+          label: 'Platos estrella',
+          icon: Icons.star_outline,
+          hint: 'Separados por coma: Hornado, Llapingachos',
+        ),
+      ],
     );
   }
 
