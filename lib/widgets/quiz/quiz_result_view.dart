@@ -51,14 +51,25 @@ class FoodProfileLabels {
   /// Plato estrella: el que puso el admin o, si no hay, el plato principal de la hueca.
   static String? starDish(Hueca h, bool isEn) {
     if (h.platosEstrella.isNotEmpty) return h.platosEstrella.first;
+    return starDishName(h, isEn);
+  }
+
+  /// Nombre del plato principal en el idioma pedido. Acepta {es, en}, texto + nameEn y el
+  /// formato viejo guardado como texto "{es: ..., en: ...}".
+  static String? starDishName(Hueca h, bool isEn) {
     final name = h.mainDish['name'];
     if (name is Map) {
       final v = name[isEn ? 'en' : 'es'] ?? name['es'] ?? name.values.firstOrNull;
       return v?.toString();
     }
-    if (isEn && h.mainDish['nameEn'] != null) return h.mainDish['nameEn'].toString();
+    if (isEn && (h.mainDish['nameEn']?.toString().isNotEmpty ?? false)) return h.mainDish['nameEn'].toString();
     final s = name?.toString();
-    return (s == null || s.isEmpty) ? null : s;
+    if (s == null || s.isEmpty) return null;
+    final key = isEn ? 'en:' : 'es:';
+    for (final k in [key, 'es:']) {
+      if (s.contains(k)) return s.split(k)[1].split(RegExp(r',\s*(es|en):|}'))[0].trim();
+    }
+    return s;
   }
 
   static String sectorName(String sector, bool isEn) =>

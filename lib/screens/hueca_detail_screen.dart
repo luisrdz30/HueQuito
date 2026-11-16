@@ -1,4 +1,5 @@
 import 'package:hue_quito/models/notification_model.dart';
+import 'package:hue_quito/utils/schedule_utils.dart';
 import 'dart:async';
 import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/models/menu_categories.dart';
@@ -1475,13 +1476,9 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
                         for (int i = 0; i < orderedDaysEs.length; i++) {
                           final esDay = orderedDaysEs[i];
                           final enDay = orderedDaysEn[i];
-                          final enLower = enDay.toLowerCase();
 
                           // Buscar si existe el horario bajo la clave en español o en inglés
-                          String? time =
-                              schedule[esDay] ??
-                              schedule[enDay] ??
-                              schedule[enLower];
+                          final String? time = scheduleForDay(schedule, i);
 
                           if (time != null && time.isNotEmpty) {
                             final displayDay = lang == 'es' ? esDay : enDay;

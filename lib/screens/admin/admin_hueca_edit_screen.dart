@@ -13,6 +13,7 @@ import 'package:hue_quito/services/translation_service.dart';
 import 'package:hue_quito/screens/business/location_picker_screen.dart';
 import 'package:hue_quito/services/geocoding_service.dart';
 import 'package:hue_quito/utils/back_navigation.dart';
+import 'package:hue_quito/utils/schedule_utils.dart';
 
 class AdminHuecaEditScreen extends ConsumerStatefulWidget {
   final Hueca? hueca;
@@ -143,30 +144,19 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
   }
 
   void _initSchedule(Hueca? h) {
-    if (h != null && h.schedule.isNotEmpty) {
+    // Lee español, inglés o el formato resumido viejo, sin inventar horas sobre datos reales
+    final normalized = normalizeSchedule(h?.schedule);
+    if (normalized.isNotEmpty) {
       for (final day in _days) {
-        if (h.schedule.containsKey(day)) {
-          _schedule[day] = h.schedule[day].toString();
-        } else if (h.schedule.containsKey(day.toLowerCase())) {
-          _schedule[day] = h.schedule[day.toLowerCase()].toString();
-        }
+        _schedule[day] = normalized[day] ?? 'Cerrado';
       }
-      if (_schedule.isEmpty) {
-        final lv = h.schedule['lunes_a_viernes']?.toString() ?? '08:00 - 18:00';
-        final sd = h.schedule['sabado_domingo']?.toString() ?? '08:00 - 16:00';
-        for (int i = 0; i < 5; i++) {
-          _schedule[_days[i]] = lv;
-        }
-        _schedule[_days[5]] = sd;
-        _schedule[_days[6]] = sd;
-      }
-    } else {
-      for (int i = 0; i < 5; i++) {
-        _schedule[_days[i]] = '08:00 - 18:00';
-      }
-      _schedule[_days[5]] = '08:00 - 16:00';
-      _schedule[_days[6]] = '08:00 - 16:00';
+      return;
     }
+    for (int i = 0; i < 5; i++) {
+      _schedule[_days[i]] = '08:00 - 18:00';
+    }
+    _schedule[_days[5]] = '08:00 - 16:00';
+    _schedule[_days[6]] = '08:00 - 16:00';
   }
 
   @override
@@ -1200,7 +1190,12 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
         'isSectorConfirmed': true,
         'ownerId': _selectedOwnerId ?? '',
         'location': GeoPoint(lat, lng),
-        'schedule': _schedule,
+        // Con merge los mapas se mezclan: se borran las claves viejas (inglés, resumidas) para que
+        // no queden dos horarios distintos para el mismo día
+        'schedule': {
+          ..._schedule,
+          for (final k in staleScheduleKeys(existing?.schedule)) k: FieldValue.delete(),
+        },
         'tags': _tags.isNotEmpty ? _tags : [_selectedSector, 'Tradicional'],
         'description': {
           'es': _descEsController.text.trim().isNotEmpty
@@ -1213,15 +1208,26 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
                   : 'Traditional flavors in $_selectedSector. More details coming soon.'),
         },
         'mainDish': {
-          'name': _mainDishNameController.text.trim().isNotEmpty
-              ? _mainDishNameController.text.trim()
-              : 'Especialidad Tradicional',
+          // La app lee name.es / name.en; nameEn se deja por compatibilidad
+          'name': {
+            'es': _mainDishNameController.text.trim().isNotEmpty
+                ? _mainDishNameController.text.trim()
+                : 'Especialidad Tradicional',
+            'en': _mainDishNameEnController.text.trim().isNotEmpty
+                ? _mainDishNameEnController.text.trim()
+                : (_mainDishNameController.text.trim().isNotEmpty
+                    ? _mainDishNameController.text.trim()
+                    : 'Traditional Specialty'),
+          },
           'nameEn': _mainDishNameEnController.text.trim().isNotEmpty
               ? _mainDishNameEnController.text.trim()
               : (_mainDishNameController.text.trim().isNotEmpty
                   ? _mainDishNameController.text.trim()
                   : 'Traditional Specialty'),
-          'description': _mainDishDescController.text.trim(),
+          // Se respeta el formato que ya tenía la descripción (mapa es/en o texto + descriptionEn)
+          'description': existing?.mainDish['description'] is Map
+              ? {'es': _mainDishDescController.text.trim(), 'en': _mainDishDescEnController.text.trim()}
+              : _mainDishDescController.text.trim(),
           'descriptionEn': _mainDishDescEnController.text.trim(),
         },
         'images': images,

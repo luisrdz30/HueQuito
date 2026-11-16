@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/theme/theme.dart';
+import 'package:hue_quito/utils/schedule_utils.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/providers/settings_provider.dart';
 import 'package:hue_quito/repositories/route_repository.dart';
@@ -386,7 +387,7 @@ class RouteDetailScreen extends ConsumerWidget {
                                                     Icon(Icons.schedule, size: 14, color: (Theme.of(context).brightness == Brightness.dark ? Colors.white70 : AppTheme.textMedium)),
                                                     SizedBox(width: 4),
                                                     Text(
-                                                      hueca.schedule['monday'] ?? '',
+                                                      scheduleForDay(hueca.schedule, DateTime.now().weekday - 1) ?? '',
                                                       style: TextStyle(fontSize: 12, color: (Theme.of(context).brightness == Brightness.dark ? Colors.white70 : AppTheme.textMedium)),
                                                     ),
                                                   ],

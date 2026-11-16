@@ -11,6 +11,7 @@ import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/providers/food_profile_provider.dart';
 import 'package:hue_quito/models/gastronomic_profile.dart';
 import 'package:hue_quito/services/hueca_recommender.dart';
+import 'package:hue_quito/widgets/quiz/quiz_result_view.dart' show FoodProfileLabels;
 import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/repositories/user_repository.dart';
 import 'package:hue_quito/utils/map_navigation_helper.dart';
@@ -912,28 +913,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ),
                             ),
                             Text(
-                              hueca.mainDish['name'] is Map
-                                  ? (hueca.mainDish['name'][lang] ??
-                                        hueca.mainDish['name']['es'] ??
-                                        hueca.mainDish['name'].values.first)
-                                  : (hueca.mainDish['name'].toString().contains(
-                                          '$lang:',
-                                        )
-                                        ? hueca.mainDish['name']
-                                              .toString()
-                                              .split('$lang:')[1]
-                                              .split('}')[0]
-                                              .trim()
-                                        : (hueca.mainDish['name']
-                                                  .toString()
-                                                  .contains('es:')
-                                              ? hueca.mainDish['name']
-                                                    .toString()
-                                                    .split('es:')[1]
-                                                    .split('}')[0]
-                                                    .trim()
-                                              : hueca.mainDish['name']
-                                                    .toString())),
+                              FoodProfileLabels.starDishName(hueca, lang == 'en') ?? '',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 12,

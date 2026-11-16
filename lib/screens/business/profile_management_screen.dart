@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/theme/theme.dart';
+import 'package:hue_quito/utils/schedule_utils.dart';
 import 'package:hue_quito/providers/auth_provider.dart'
     hide currentUserProvider;
 import 'package:hue_quito/providers/data_provider.dart';
@@ -446,12 +447,11 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
     Hueca hueca, {
     HuecaBranch? targetBranch,
   }) {
-    Map<String, String> currentSchedule = {};
-    if (targetBranch != null && targetBranch.schedule.isNotEmpty) {
-      currentSchedule = Map<String, String>.from(targetBranch.schedule);
-    } else {
-      currentSchedule = Map<String, String>.from(hueca.schedule);
-    }
+    // Se lee español, inglés o el formato viejo y se guarda solo en español (update reemplaza
+    // el mapa entero, así se limpian los días repetidos en inglés)
+    final source = (targetBranch != null && targetBranch.schedule.isNotEmpty) ? targetBranch.schedule : hueca.schedule;
+    final Map<String, String> currentSchedule = normalizeSchedule(source);
+    final hadSchedule = currentSchedule.isNotEmpty;
 
     final days = [
       'Lunes',
@@ -463,10 +463,11 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
       'Domingo',
     ];
 
-    // Ensure all days exist
+    // Días sin dato: si la hueca ya tenía horario, cuentan como cerrados; si no tenía nada,
+    // se propone un horario base para empezar
     for (var day in days) {
       if (!currentSchedule.containsKey(day)) {
-        currentSchedule[day] = '08:00 - 18:00';
+        currentSchedule[day] = hadSchedule ? 'Cerrado' : '08:00 - 18:00';
       }
     }
 
