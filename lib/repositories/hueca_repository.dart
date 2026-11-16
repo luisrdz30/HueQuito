@@ -1032,6 +1032,15 @@ class HuecaRepository {
   }
 
   /// ADMIN: Crear o actualizar hueca completa (auto-genera tags de búsqueda de menú y platos)
+  /// ADMIN: escribe solo las etiquetas del quiz (perfil, picante, ambiente, horario, presupuesto,
+  /// platosEstrella). Usa update para no crear huecas si el id no existe.
+  Future<void> updateQuizTags(String huecaId, Map<String, dynamic> fields) async {
+    const allowed = {'perfil', 'picante', 'ambiente', 'horario', 'presupuesto', 'platosEstrella'};
+    final clean = {for (final e in fields.entries) if (allowed.contains(e.key)) e.key: e.value};
+    if (clean.isEmpty) return;
+    await _db.collection('huecas').doc(huecaId).update(clean);
+  }
+
   Future<void> saveHueca(Map<String, dynamic> huecaData) async {
     final String id = (huecaData['id'] != null && huecaData['id'].toString().isNotEmpty)
         ? huecaData['id'].toString()

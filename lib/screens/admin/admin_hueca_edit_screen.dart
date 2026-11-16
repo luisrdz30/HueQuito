@@ -137,7 +137,7 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
     _ambiente = quizAmbienteLabels.containsKey(h?.ambiente) ? h!.ambiente : null;
     _horario = {...?h?.horario.where(quizHorarioLabels.containsKey)};
     _presupuesto = quizPresupuestoLabels.containsKey(h?.presupuesto) ? h!.presupuesto : null;
-    _platosEstrellaController = TextEditingController(text: (h?.platosEstrella ?? const []).join(', '));
+    _platosEstrellaController = TextEditingController(text: (h?.platosEstrella ?? const []).join('\n'));
 
     _initSchedule(h);
   }
@@ -2080,8 +2080,9 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
     );
   }
 
+  // Un plato por línea: los nombres llevan comas ("Corvina con arroz, papas y ceviche")
   List<String> _platosList() => _platosEstrellaController.text
-      .split(',')
+      .split('\n')
       .map((e) => e.trim())
       .where((e) => e.isNotEmpty)
       .toList();
@@ -2166,9 +2167,10 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
         const SizedBox(height: 12),
         _buildTextField(
           controller: _platosEstrellaController,
-          label: 'Platos estrella',
+          label: 'Platos estrella (uno por línea)',
           icon: Icons.star_outline,
-          hint: 'Separados por coma: Hornado, Llapingachos',
+          hint: 'Hornado con llapingachos',
+          maxLines: 3,
         ),
       ],
     );

@@ -130,6 +130,12 @@ class QuizRepository {
     var copied = 0, skipped = 0;
     final legacy = await _legacy.get();
     log.add('Preguntas viejas encontradas: ${legacy.docs.length}');
+    // Van al final de la lista, después de las que ya hay, para no mezclarse con el banco nuevo
+    final current = await _collection.get();
+    var nextOrder = current.docs
+            .map((d) => (d.data()['order'] as num?)?.toInt() ?? 0)
+            .fold<int>(0, (a, b) => a > b ? a : b) +
+        1;
     for (final doc in legacy.docs) {
       final target = _collection.doc(doc.id);
       if ((await target.get()).exists) {
@@ -139,7 +145,7 @@ class QuizRepository {
       }
       final q = QuizQuestion.fromMap(doc.data(), doc.id);
       await target.set({
-        ...q.copyWith(active: false, pool: 'extra').toMap(),
+        ...q.copyWith(active: false, pool: 'extra', order: nextOrder++).toMap(),
         'migratedFrom': legacyCollection,
         'migratedAt': FieldValue.serverTimestamp(),
       });
