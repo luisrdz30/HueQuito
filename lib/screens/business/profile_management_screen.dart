@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/theme/theme.dart';
 import 'package:hue_quito/utils/schedule_utils.dart';
+import 'package:hue_quito/widgets/schedule_copy_dialog.dart';
 import 'package:hue_quito/providers/auth_provider.dart'
     hide currentUserProvider;
 import 'package:hue_quito/providers/data_provider.dart';
@@ -566,77 +567,10 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              '⚡ Atajos Rápidos:',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                            Row(
-                              children: [
-                                InkWell(
-                                  onTap: () {
-                                    setStateModal(() {
-                                      final baseSchedule = currentSchedule['Lunes'] != 'Cerrado'
-                                          ? currentSchedule['Lunes']!
-                                          : '09:00 - 18:00';
-                                      for (int i = 0; i < 5; i++) {
-                                        currentSchedule[days[i]] = baseSchedule;
-                                      }
-                                    });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Horario de lunes aplicado a Lun-Vie'),
-                                        duration: Duration(seconds: 1),
-                                      ),
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber.shade100,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Copiar a Lun-Vie',
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                InkWell(
-                                  onTap: () {
-                                    setStateModal(() {
-                                      final baseSchedule = currentSchedule['Lunes'] != 'Cerrado'
-                                          ? currentSchedule['Lunes']!
-                                          : '09:00 - 18:00';
-                                      for (var d in days) {
-                                        currentSchedule[d] = baseSchedule;
-                                      }
-                                    });
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Horario aplicado a toda la semana'),
-                                        duration: Duration(seconds: 1),
-                                      ),
-                                    );
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppTheme.primary.withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'Copiar a Todos',
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primary),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                        const Text(
+                          '⚡ Pon bien un día y cópialo a los demás con "Copiar". '
+                          'O usa una plantilla para lunes a viernes:',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
                         SingleChildScrollView(
@@ -702,13 +636,29 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                               // Nombre del día
                               SizedBox(
                                 width: 85,
-                                child: Text(
-                                  day,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: isClosed ? Colors.blueGrey : null,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      day,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: isClosed ? Colors.blueGrey : null,
+                                      ),
+                                    ),
+                                    scheduleCopyLink(onTap: () async {
+                                      final value = currentSchedule[day] ?? rawSchedule;
+                                      final targets = await showScheduleCopyDialog(context, fromDay: day, value: value);
+                                      if (targets == null) return;
+                                      setStateModal(() {
+                                        for (final t in targets) {
+                                          currentSchedule[t] = value;
+                                        }
+                                      });
+                                    }),
+                                  ],
                                 ),
                               ),
 
@@ -1732,7 +1682,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                         : 'Horario de Atención',
                     subtitle: isBranchManager
                         ? 'Toca para editar el horario de tu sucursal'
-                        : 'Toca para editar tu horario',
+                        : (hueca.schedule.isEmpty ? 'Toca para editar tu horario' : summarizeSchedule(hueca.schedule)),
                     onTap: () => _showScheduleEditDialog(
                       context,
                       hueca,

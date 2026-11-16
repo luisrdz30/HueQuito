@@ -43,3 +43,24 @@ List<String> staleScheduleKeys(Map<dynamic, dynamic>? raw) {
   if (raw == null) return const [];
   return raw.keys.map((k) => k.toString()).where((k) => !scheduleDaysEs.contains(k)).toList();
 }
+
+const List<String> _shortEs = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+/// Resumen corto que junta días seguidos con el mismo horario:
+/// "Lun a Vie 08:00 - 18:00 · Sáb 09:00 - 14:00 · Dom cerrado".
+String summarizeSchedule(Map<dynamic, dynamic>? raw) {
+  final s = normalizeSchedule(raw);
+  if (s.isEmpty) return 'Sin horario';
+  String label(int i) => s[scheduleDaysEs[i]] ?? 'sin dato';
+  final parts = <String>[];
+  var start = 0;
+  for (var i = 1; i <= 7; i++) {
+    if (i == 7 || label(i) != label(start)) {
+      final days = start == i - 1 ? _shortEs[start] : (i - 1 - start == 1 ? '${_shortEs[start]} y ${_shortEs[i - 1]}' : '${_shortEs[start]} a ${_shortEs[i - 1]}');
+      final v = label(start);
+      parts.add('$days ${v.toLowerCase() == 'cerrado' ? 'cerrado' : v}');
+      start = i;
+    }
+  }
+  return parts.join(' · ');
+}

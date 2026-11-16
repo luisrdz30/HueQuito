@@ -14,6 +14,7 @@ import 'package:hue_quito/screens/business/location_picker_screen.dart';
 import 'package:hue_quito/services/geocoding_service.dart';
 import 'package:hue_quito/utils/back_navigation.dart';
 import 'package:hue_quito/utils/schedule_utils.dart';
+import 'package:hue_quito/widgets/schedule_copy_dialog.dart';
 
 class AdminHuecaEditScreen extends ConsumerStatefulWidget {
   final Hueca? hueca;
@@ -731,65 +732,10 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              '⚡ Atajos Rápidos:',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                            ),
-                            Row(
-                              children: [
-                                InkWell(
-                                  onTap: () {
-                                    setStateModal(() {
-                                      final base = tempSchedule['Lunes'] != 'Cerrado'
-                                          ? tempSchedule['Lunes']!
-                                          : '08:00 - 18:00';
-                                      for (int i = 0; i < 5; i++) {
-                                        tempSchedule[_days[i]] = base;
-                                      }
-                                    });
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.amber.shade100,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      'Copiar a Lun-Vie',
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                InkWell(
-                                  onTap: () {
-                                    setStateModal(() {
-                                      final base = tempSchedule['Lunes'] != 'Cerrado'
-                                          ? tempSchedule['Lunes']!
-                                          : '08:00 - 18:00';
-                                      for (var d in _days) {
-                                        tempSchedule[d] = base;
-                                      }
-                                    });
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF0F172A).withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'Copiar a Todos',
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                        const Text(
+                          '⚡ Pon bien un día y cópialo a los demás con el botón de copiar. '
+                          'O usa una plantilla para lunes a viernes:',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF0F172A)),
                         ),
                         const SizedBox(height: 8),
                         SingleChildScrollView(
@@ -844,13 +790,29 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
                             children: [
                               SizedBox(
                                 width: 85,
-                                child: Text(
-                                  day,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 13,
-                                    color: isClosed ? Colors.red.shade700 : const Color(0xFF0F172A),
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      day,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 13,
+                                        color: isClosed ? Colors.red.shade700 : const Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                    scheduleCopyLink(onTap: () async {
+                                      final value = tempSchedule[day] ?? raw;
+                                      final targets = await showScheduleCopyDialog(ctx, fromDay: day, value: value);
+                                      if (targets == null) return;
+                                      setStateModal(() {
+                                        for (final t in targets) {
+                                          tempSchedule[t] = value;
+                                        }
+                                      });
+                                    }),
+                                  ],
                                 ),
                               ),
                               if (isClosed)
@@ -1011,7 +973,7 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
     return InkWell(
       onTap: () {
         setStateModal(() {
-          for (var d in _days) {
+          for (var d in _days.take(5)) {
             currentSchedule[d] = timeRange;
           }
         });
@@ -1033,10 +995,7 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
   }
 
   String _getScheduleSummary() {
-    if (_schedule.isEmpty) return '08:00 - 18:00 (Todos los días)';
-    final lun = _schedule['Lunes'] ?? '08:00 - 18:00';
-    final sab = _schedule['Sábado'] ?? '08:00 - 16:00';
-    return 'Lun-Vie: $lun | Sáb-Dom: $sab';
+    return summarizeSchedule(_schedule);
   }
 
   Widget _buildImagePreview() {

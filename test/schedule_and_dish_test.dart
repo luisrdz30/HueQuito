@@ -53,6 +53,19 @@ void main() {
       expect(normalizeSchedule({}), isEmpty);
     });
 
+    test('resumen agrupa días seguidos iguales', () {
+      final s = {
+        for (final d in scheduleDaysEs.sublist(0, 5)) d: '08:00 - 18:00',
+        'Sábado': '09:00 - 14:00',
+        'Domingo': 'Cerrado',
+      };
+      expect(summarizeSchedule(s), 'Lun a Vie 08:00 - 18:00 · Sáb 09:00 - 14:00 · Dom cerrado');
+      expect(summarizeSchedule({for (final d in scheduleDaysEs) d: '10:00 - 20:00'}), 'Lun a Dom 10:00 - 20:00');
+      expect(summarizeSchedule({'Sábado': 'Cerrado', 'Domingo': 'Cerrado', 'Lunes': '07:00 - 12:00'}),
+          'Lun 07:00 - 12:00 · Mar a Vie sin dato · Sáb y Dom cerrado');
+      expect(summarizeSchedule({}), 'Sin horario');
+    });
+
     test('marca para borrar todo lo que no es día en español', () {
       expect(staleScheduleKeys({'Lunes': 'x', 'monday': 'y', 'lunes_a_viernes': 'z'}), ['monday', 'lunes_a_viernes']);
     });
