@@ -127,12 +127,35 @@ function presupuestoPorPrecios(platos) {
     .filter((p) => p.precio != null && !/bebida|postre/i.test(p.categoria))
     .map((p) => p.precio)
     .sort((a, b) => a - b);
-  if (precios.length < 2) return null;
+  // En cafeterías casi todo es bebida: ahí cuentan las bebidas
+  if (precios.length < 2) {
+    const todos = platos.filter((p) => p.precio != null).map((p) => p.precio).sort((a, b) => a - b);
+    if (todos.length < 2) return null;
+    precios.splice(0, precios.length, ...todos);
+  }
   const mitad = Math.floor(precios.length / 2);
   const mediana = precios.length % 2 ? precios[mitad] : (precios[mitad - 1] + precios[mitad]) / 2;
   if (mediana <= 5) return 1;
   if (mediana <= 10) return 2;
   return 3;
+}
+
+/**
+ * Presupuesto del quiz y nivel de precio ($, $$, $$$) según los precios del menú, o null si el
+ * menú no tiene precios suficientes. Es un dato duro: se actualiza aunque las demás etiquetas
+ * las haya puesto el admin.
+ */
+function precioDesdeMenu(data) {
+  const presupuesto = presupuestoPorPrecios(platosDe(data));
+  if (presupuesto == null) return null;
+  return { presupuesto, priceLevel: '$'.repeat(presupuesto) };
+}
+
+/** Lo que hay que escribir para que el precio coincida con el menú, o null si ya coincide. */
+function cambiosDePrecio(data) {
+  const p = precioDesdeMenu(data);
+  if (!p) return null;
+  return Number(data.presupuesto) === p.presupuesto && data.priceLevel === p.priceLevel ? null : p;
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +217,7 @@ PERFILES (cada uno de 0 a 1):
 CÓMO PONER LOS PESOS:
 - El recomendador compara la FORMA del perfil, así que el perfil que define a la hueca va en 1 y los demás en proporción.
 - Usa solo 0, 0.25, 0.5, 0.75 o 1. 1 = lo central; 0.75 = muy presente; 0.5 = algo presente; 0.25 = apenas un toque; 0 = no tiene nada que ver.
+- Sé selectivo: una hueca normalmente tiene 2 o 3 perfiles con peso, nunca más de 4. Lo que aparece en un solo plato suelto, en un acompañamiento o en una bebida queda en 0. Si una hueca le da un poquito a todos, no le sirve a nadie.
 - Juzga por lo que la hueca vende de verdad y por su plato estrella, no por un plato suelto del final de la carta. Las bebidas solas no definen el perfil (salvo en cafeterías).
 - Un plato completo y grande no es "picador". El morocho es una bebida dulce de maíz, no una sopa.
 
@@ -246,6 +270,9 @@ function validarEtiquetas(respuesta, data) {
   if (!(max > 0)) throw new Error('perfil vacío');
   const perfil = {};
   for (const p of PERFILES) perfil[p] = redondearCuarto(crudo[p] / max);
+  // Máximo 4 perfiles con peso: los más bajos sobrantes quedan en 0
+  const conPeso = PERFILES.filter((p) => perfil[p] > 0).sort((a, b) => perfil[b] - perfil[a]);
+  for (const p of conPeso.slice(4)) perfil[p] = 0;
 
   const picanteIa = Math.round(Number(r.picante));
   const picante = Number.isFinite(picanteIa) ? Math.min(3, Math.max(0, picanteIa)) : 1;
@@ -339,8 +366,10 @@ async function etiquetarHueca({ db, ref, data, FieldValue, preguntar = preguntar
     const d = actual.data();
     if (tieneEtiquetasManuales(d)) return { hecho: false, motivo: 'etiquetas puestas a mano' };
     if (firmaDe(d) !== firma) return { hecho: false, motivo: 'el menú cambió mientras tanto' };
+    const precio = precioDesdeMenu(d);
     tx.update(ref, {
       ...campos,
+      ...(precio ? { priceLevel: precio.priceLevel } : {}),
       ...(campos.ambiente ? {} : { ambiente: FieldValue.delete() }),
       ...(campos.horario ? {} : { horario: FieldValue.delete() }),
       ...(campos.presupuesto != null ? {} : { presupuesto: FieldValue.delete() }),
@@ -359,6 +388,8 @@ module.exports = {
   motivoParaSaltar,
   momentosAbiertos,
   presupuestoPorPrecios,
+  precioDesdeMenu,
+  cambiosDePrecio,
   construirPrompt,
   validarEtiquetas,
   etiquetarHueca,

@@ -42,7 +42,6 @@ class _AdminSolicitudesScreenState extends ConsumerState<AdminSolicitudesScreen>
   Future<void> _approveRequest(HuecaRequest req) async {
     final currentUser = ref.read(currentUserProvider).value;
     final adminUid = currentUser?.uid ?? 'admin';
-    String priceLevel = '\$';
     final List<String> selectedTags = [req.sector, 'Tradicional'];
     final notesController = TextEditingController();
     bool isProcessing = false;
@@ -114,27 +113,6 @@ class _AdminSolicitudesScreenState extends ConsumerState<AdminSolicitudesScreen>
                           Text('Correo: ${req.ownerEmail}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    const Text('Nivel de Precio:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF0F172A))),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: ['\$', '\$\$', '\$\$\$'].map((p) {
-                        final isSel = priceLevel == p;
-                        return Padding(
-                          padding: const EdgeInsets.only(right: 8.0),
-                          child: ChoiceChip(
-                            label: Text(p, style: TextStyle(color: isSel ? Colors.white : const Color(0xFF0F172A), fontWeight: FontWeight.bold)),
-                            selected: isSel,
-                            selectedColor: const Color(0xFF0F172A),
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            onSelected: (val) {
-                              if (val) setDialogState(() => priceLevel = p);
-                            },
-                          ),
-                        );
-                      }).toList(),
                     ),
                     const SizedBox(height: 16),
 
@@ -212,7 +190,8 @@ class _AdminSolicitudesScreenState extends ConsumerState<AdminSolicitudesScreen>
                             'sector': req.sector,
                             'address': req.address,
                             'phone': req.phone,
-                            'priceLevel': priceLevel,
+                            // El nivel de precio lo calcula el servidor con los precios del menú
+                            'priceLevel': '',
                             'isActive': true,
                             'isSectorConfirmed': true,
                             'ownerId': '', // se asignará con el usuario

@@ -548,7 +548,15 @@ exports.etiquetarHuecaConIa = onDocumentWritten(
     const data = after.data();
     // Filtro barato antes de llamar a la IA (las propias escrituras de esta función caen aquí)
     const motivo = etiquetasIa.motivoParaSaltar(data);
-    if (motivo) return;
+    if (motivo) {
+      // El precio sigue al menú aunque las etiquetas las haya puesto el admin
+      const precio = etiquetasIa.cambiosDePrecio(data);
+      if (precio) {
+        await after.ref.update(precio);
+        logger.info(`Precio ${event.params.id} según el menú`, precio);
+      }
+      return;
+    }
     try {
       const r = await etiquetasIa.etiquetarHueca({ db, ref: after.ref, data, FieldValue, logger });
       logger.info(`Etiquetas IA ${event.params.id}`, r);

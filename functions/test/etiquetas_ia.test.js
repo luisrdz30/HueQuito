@@ -141,3 +141,27 @@ test('no pisa si el admin puso etiquetas mientras la IA pensaba', async () => {
   assert.equal(r.hecho, false);
   assert.deepEqual(escrito, {});
 });
+
+test('el precio sale del menú y en cafeterías cuentan las bebidas', () => {
+  assert.deepEqual(e.precioDesdeMenu(hueca()), { presupuesto: 1, priceLevel: '$' });
+  const cafe = { menuItems: [{ name: 'Latte', price: 3.5, category: 'Bebidas' }, { name: 'Mocca', price: 4, category: 'Bebidas' }] };
+  assert.deepEqual(e.precioDesdeMenu(cafe), { presupuesto: 1, priceLevel: '$' });
+  const medio = { menuItems: [{ name: 'Corvina', price: 7.5 }, { name: 'Corvina grande', price: 9 }] };
+  assert.deepEqual(e.precioDesdeMenu(medio), { presupuesto: 2, priceLevel: '$$' });
+  assert.equal(e.precioDesdeMenu({ menuItems: [{ name: 'Sin precio' }, { name: 'Otro' }] }), null);
+});
+
+test('solo hay cambios de precio si no coincide con lo guardado (sin bucles)', () => {
+  const h = hueca({ perfil: { sopero: 1 }, etiquetasFuente: 'admin', presupuesto: 2, priceLevel: '$$' });
+  assert.deepEqual(e.cambiosDePrecio(h), { presupuesto: 1, priceLevel: '$' });
+  assert.equal(e.cambiosDePrecio({ ...h, presupuesto: 1, priceLevel: '$' }), null);
+});
+
+test('nunca deja más de 4 perfiles con peso', () => {
+  const { campos } = e.validarEtiquetas(JSON.stringify({
+    perfil: { sopero: 0.5, carnivoro: 1, callejero: 0.25, dulcero: 0.25, picador: 0.75, aventurero: 0.5 },
+  }), hueca());
+  assert.equal(Object.values(campos.perfil).filter((v) => v > 0).length, 4);
+  assert.equal(campos.perfil.carnivoro, 1);
+  assert.equal(campos.perfil.picador, 0.75);
+});

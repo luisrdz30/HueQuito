@@ -42,7 +42,6 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
   late TextEditingController _imageUrlController;
 
   String _selectedSector = 'Centro';
-  String _priceLevel = '\$';
   bool _isActive = true;
   bool _isSaving = false;
   bool _isTranslatingAll = false;
@@ -133,7 +132,6 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
           zoneFromCoordinates(h.location.latitude, h.location.longitude);
     }
 
-    _priceLevel = h?.priceLevel.isNotEmpty == true ? h!.priceLevel : '\$';
     _isActive = h?.isActive ?? true;
 
     _tags = (h != null && h.tags.isNotEmpty) ? List<String>.from(h.tags) : ['Tradicional'];
@@ -1149,7 +1147,8 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
         'sector': _selectedSector,
         'address': _addressController.text.trim(),
         'phone': _phoneController.text.trim(),
-        'priceLevel': _priceLevel,
+        // El nivel de precio lo pone el servidor con los precios del menú
+        if (isNew) 'priceLevel': '',
         'isActive': _isActive,
         'isSectorConfirmed': true,
         'ownerId': _selectedOwnerId ?? '',
@@ -1419,27 +1418,6 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
                                   items: _sectors.map((s) => DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis))).toList(),
                                   onChanged: (val) {
                                     if (val != null) setState(() => _selectedSector = val);
-                                  },
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                flex: 1,
-                                child: DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: _priceLevel,
-                                  dropdownColor: Colors.white,
-                                  style: const TextStyle(color: Color(0xFF0F172A)),
-                                  decoration: _inputDecoration('Precio', Icons.attach_money),
-                                  items: const [
-                                    DropdownMenuItem(value: '\$', child: Text('\$ (Económico)')),
-                                    DropdownMenuItem(value: '\$\$', child: Text('\$\$ (Medio)')),
-                                    DropdownMenuItem(value: '\$\$\$', child: Text('\$\$\$ (Premium)')),
-                                  ],
-                                  // Cerrado solo muestra los signos: el campo es angosto y el texto se cortaba
-                                  selectedItemBuilder: (_) => const [Text('\$'), Text('\$\$'), Text('\$\$\$')],
-                                  onChanged: (val) {
-                                    if (val != null) setState(() => _priceLevel = val);
                                   },
                                 ),
                               ),
@@ -2181,7 +2159,8 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
         _buildQuizTagsOrigin(),
         const Text(
           'Qué tanto encaja la hueca con cada perfil (0 = nada, 1 = es justo eso). '
-          'Si dejas todo en 0, la app lo estima por el menú y los tags, y suele fallar.',
+          'Si dejas todo en 0, la app lo estima por el menú y los tags, y suele fallar. '
+          'El presupuesto se calcula solo con los precios del menú cuando los tiene.',
           style: TextStyle(color: Colors.blueGrey, fontSize: 12),
         ),
         const SizedBox(height: 8),
