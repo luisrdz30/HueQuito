@@ -96,6 +96,11 @@ class Hueca {
   /// 1 (económico) a 3.
   final int? presupuesto;
   final List<String> platosEstrella;
+  /// Quién puso las etiquetas del quiz: 'ia' (la función que lee el menú) o 'admin'.
+  /// Las que no tienen fuente se pusieron a mano antes de que existiera la IA.
+  final String? etiquetasFuente;
+  /// Frase con la que la IA explica sus etiquetas.
+  final String? etiquetasNotaIa;
 
   Hueca({
     required this.id,
@@ -128,6 +133,8 @@ class Hueca {
     this.horario = const [],
     this.presupuesto,
     this.platosEstrella = const [],
+    this.etiquetasFuente,
+    this.etiquetasNotaIa,
   });
 
   static Map<String, double> _readPerfil(dynamic raw) {
@@ -526,6 +533,8 @@ class Hueca {
       horario: _readStrings(data['horario']),
       presupuesto: _readInt(data['presupuesto']),
       platosEstrella: _readStrings(data['platosEstrella']),
+      etiquetasFuente: data['etiquetasFuente']?.toString(),
+      etiquetasNotaIa: data['etiquetasIa'] is Map ? (data['etiquetasIa'] as Map)['nota']?.toString() : null,
     );
   }
 
@@ -1038,7 +1047,17 @@ class HuecaRepository {
     const allowed = {'perfil', 'picante', 'ambiente', 'horario', 'presupuesto', 'platosEstrella'};
     final clean = {for (final e in fields.entries) if (allowed.contains(e.key)) e.key: e.value};
     if (clean.isEmpty) return;
-    await _db.collection('huecas').doc(huecaId).update(clean);
+    // Quedan como puestas a mano: la IA ya no las cambia aunque cambie el menú
+    await _db.collection('huecas').doc(huecaId).update({...clean, 'etiquetasFuente': 'admin'});
+  }
+
+  /// Borra la marca de las etiquetas para que la función de IA las vuelva a calcular con el
+  /// menú actual (solo admin). Las etiquetas actuales se quedan hasta que llegue el resultado.
+  Future<void> requestAiQuizTags(String huecaId) async {
+    await _db.collection('huecas').doc(huecaId).update({
+      'etiquetasFuente': 'ia',
+      'etiquetasIa': FieldValue.delete(),
+    });
   }
 
   Future<void> saveHueca(Map<String, dynamic> huecaData) async {

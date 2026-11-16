@@ -60,6 +60,10 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
   Set<String> _horario = {};
   int? _presupuesto;
   late TextEditingController _platosEstrellaController;
+  // Cómo estaban las etiquetas al abrir: si no cambian, no se guardan (así no se pisan las que
+  // ponga la IA mientras el formulario está abierto ni se marcan como puestas a mano)
+  String _quizTagsInicial = '';
+  bool _pidiendoIa = false;
 
   final List<String> _days = [
     'Lunes',
@@ -140,6 +144,7 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
     _horario = {...?h?.horario.where(quizHorarioLabels.containsKey)};
     _presupuesto = quizPresupuestoLabels.containsKey(h?.presupuesto) ? h!.presupuesto : null;
     _platosEstrellaController = TextEditingController(text: (h?.platosEstrella ?? const []).join('\n'));
+    _quizTagsInicial = _quizTagsFirma();
 
     _initSchedule(h);
   }
@@ -1190,15 +1195,19 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
           'descriptionEn': _mainDishDescEnController.text.trim(),
         },
         'images': images,
-        // Etiquetas del quiz: lo que se deja vacío se borra para no dejar valores viejos
-        'perfil': _perfil.values.any((v) => v > 0)
-            ? {for (final e in _perfil.entries) e.key: e.value}
-            : FieldValue.delete(),
-        'picante': _picante ?? FieldValue.delete(),
-        'ambiente': _ambiente ?? FieldValue.delete(),
-        'horario': _horario.isNotEmpty ? quizHorarioLabels.keys.where(_horario.contains).toList() : FieldValue.delete(),
-        'presupuesto': _presupuesto ?? FieldValue.delete(),
-        'platosEstrella': _platosList().isNotEmpty ? _platosList() : FieldValue.delete(),
+        // Etiquetas del quiz: solo si el admin las cambió. Lo que se deja vacío se borra para no
+        // dejar valores viejos, y quedan como puestas a mano (la IA ya no las toca)
+        if (_quizTagsFirma() != _quizTagsInicial) ...{
+          'perfil': _perfil.values.any((v) => v > 0)
+              ? {for (final e in _perfil.entries) e.key: e.value}
+              : FieldValue.delete(),
+          'picante': _picante ?? FieldValue.delete(),
+          'ambiente': _ambiente ?? FieldValue.delete(),
+          'horario': _horario.isNotEmpty ? quizHorarioLabels.keys.where(_horario.contains).toList() : FieldValue.delete(),
+          'presupuesto': _presupuesto ?? FieldValue.delete(),
+          'platosEstrella': _platosList().isNotEmpty ? _platosList() : FieldValue.delete(),
+          'etiquetasFuente': 'admin',
+        },
         if (isNew) ...{
           'rating': 5.0,
           'reviewCount': 0,
@@ -2065,10 +2074,111 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
     );
   }
 
+  String _quizTagsFirma() => [
+        for (final id in quizProfileIds) (_perfil[id] ?? 0).toStringAsFixed(2),
+        _picante,
+        _ambiente,
+        quizHorarioLabels.keys.where(_horario.contains).join('|'),
+        _presupuesto,
+        _platosList().join('|'),
+      ].join(';');
+
+  Future<void> _pedirEtiquetasIa() async {
+    final id = widget.hueca?.id;
+    if (id == null) return;
+    if (widget.hueca!.perfil.values.any((v) => v > 0)) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('¿Reemplazar las etiquetas?'),
+          content: const Text('La IA va a poner etiquetas nuevas según el menú y se pierden las que tiene ahora.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+            ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sí, que lo haga la IA')),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    setState(() => _pidiendoIa = true);
+    try {
+      await ref.read(huecaRepositoryProvider).requestAiQuizTags(id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Listo. La IA va a leer el menú y en menos de un minuto cambian las etiquetas. '
+            'Vuelve a abrir la hueca para verlas.'),
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('No se pudo pedir a la IA: $e')));
+    } finally {
+      if (mounted) setState(() => _pidiendoIa = false);
+    }
+  }
+
+  Widget _buildQuizTagsOrigin() {
+    final h = widget.hueca;
+    final fuente = h?.etiquetasFuente;
+    final tieneEtiquetas = h != null && h.perfil.values.any((v) => v > 0);
+    final String texto;
+    if (h == null) {
+      texto = 'Puedes dejarlas vacías. Cuando la hueca tenga al menos 2 platos en el menú, '
+          'la IA las pone sola leyendo el nombre, el menú y el horario.';
+    } else if (fuente == 'ia' && tieneEtiquetas) {
+      final nota = h.etiquetasNotaIa?.trim() ?? '';
+      texto = 'Estas etiquetas las puso la IA leyendo el menú${nota.isNotEmpty ? ': "$nota"' : '.'} '
+          'Se actualizan solas si cambia el menú. Si cambias algo aquí, quedan como tuyas y la IA ya no las toca.';
+    } else if (tieneEtiquetas) {
+      texto = 'Estas etiquetas las pusiste a mano, así que la IA no las cambia aunque cambie el menú.';
+    } else {
+      texto = 'Todavía no tiene etiquetas. La IA las pone sola cuando el menú tenga al menos 2 platos.';
+    }
+    final mostrarBoton = h != null && !(fuente == 'ia' && tieneEtiquetas);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F3FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFDDD6FE)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('✨', style: TextStyle(fontSize: 16)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(texto, style: const TextStyle(fontSize: 12.5, color: Color(0xFF4C1D95), height: 1.35)),
+              ),
+            ],
+          ),
+          if (mostrarBoton) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _pidiendoIa ? null : _pedirEtiquetasIa,
+                icon: _pidiendoIa
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.auto_awesome, size: 16),
+                label: Text(tieneEtiquetas ? 'Que la IA las vuelva a calcular' : 'Calcular con IA ahora'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildQuizTags() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _buildQuizTagsOrigin(),
         const Text(
           'Qué tanto encaja la hueca con cada perfil (0 = nada, 1 = es justo eso). '
           'Si dejas todo en 0, la app lo estima por el menú y los tags, y suele fallar.',

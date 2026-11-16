@@ -7,6 +7,7 @@ import 'package:hue_quito/models/gastronomic_profile.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/repositories/quiz_repository.dart';
 import 'package:hue_quito/screens/admin/hueca_tags_import_dialog.dart';
+import 'package:hue_quito/screens/admin/ai_tags_test_dialog.dart';
 import 'package:hue_quito/services/quiz_simulator.dart';
 import 'package:hue_quito/theme/theme.dart';
 import 'package:hue_quito/utils/image_picker_helper.dart';
@@ -567,6 +568,7 @@ class _AdminQuizScreenState extends ConsumerState<AdminQuizScreen> {
         tool(Icons.playlist_add, 'Cargar banco inicial', _isSaving ? null : _importSeed),
         tool(Icons.history, 'Traer preguntas viejas', _isSaving ? null : _migrateLegacy),
         tool(Icons.sell_outlined, 'Importar etiquetas de huecas', () => HuecaTagsImportDialog.show(context)),
+        tool(Icons.auto_awesome, 'Probar etiquetas con IA', () => AiTagsTestDialog.show(context)),
       ],
     );
   }

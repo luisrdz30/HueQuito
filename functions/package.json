@@ -3,11 +3,14 @@
   "description": "Publicación de avisos con límite diario y envío de notificaciones push (FCM)",
   "private": true,
   "main": "index.js",
-  "engines": { "node": "22" },
+  "engines": {
+    "node": "22"
+  },
   "scripts": {
     "deploy": "firebase deploy --only functions"
   },
   "dependencies": {
+    "@google/genai": "^2.32.0",
     "firebase-admin": "^12.7.0",
     "firebase-functions": "^6.1.0"
   }

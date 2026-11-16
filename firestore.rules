@@ -117,7 +117,7 @@ service cloud.firestore {
         || (isHuecaStaff(huecaId)
             && !changedKeys().hasAny(['isActive', 'isSectorConfirmed'])
             // Las etiquetas del quiz las pone el admin: si no, un dueño podría subir su hueca en las recomendaciones
-            && !changedKeys().hasAny(['perfil', 'picante', 'ambiente', 'horario', 'presupuesto', 'platosEstrella'])
+            && !changedKeys().hasAny(['perfil', 'picante', 'ambiente', 'horario', 'presupuesto', 'platosEstrella', 'etiquetasFuente', 'etiquetasIa'])
             && (!changedKeys().hasAny(['ownerId']) || (isHuecaOwner(huecaId) && request.resource.data.ownerId == ''))
             && (!changedKeys().hasAny(['subscription']) || isValidReceiptSubmission())
             && countersUnchanged()

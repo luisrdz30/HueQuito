@@ -533,3 +533,67 @@ async function enviarSiCorresponde(ref, aviso) {
   await ref.update({ pushCount: enviados });
   logger.info(`Aviso ${ref.id}: push enviado a ${enviados}/${tokens.length} dispositivos`);
 }
+
+// =====================================================================
+// Etiquetas del quiz con IA: cuando una hueca sube o cambia su menú
+// =====================================================================
+const etiquetasIa = require('./etiquetas_ia');
+const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+
+exports.etiquetarHuecaConIa = onDocumentWritten(
+  { document: 'huecas/{id}', timeoutSeconds: 120, memory: '512MiB', maxInstances: 3 },
+  async (event) => {
+    const after = event.data && event.data.after;
+    if (!after || !after.exists) return;
+    const data = after.data();
+    // Filtro barato antes de llamar a la IA (las propias escrituras de esta función caen aquí)
+    const motivo = etiquetasIa.motivoParaSaltar(data);
+    if (motivo) return;
+    try {
+      const r = await etiquetasIa.etiquetarHueca({ db, ref: after.ref, data, FieldValue, logger });
+      logger.info(`Etiquetas IA ${event.params.id}`, r);
+    } catch (err) {
+      logger.error(`Etiquetas IA ${event.params.id}: no se pudo etiquetar`, String(err && err.stack || err));
+    }
+  },
+);
+
+/**
+ * Prueba sin guardar: el admin ve qué etiquetas pondría la IA a cada hueca y las compara con
+ * las que tiene. Sirve para revisar el criterio antes de confiar en la función automática.
+ */
+exports.probarEtiquetasIa = onCall({ timeoutSeconds: 300, memory: '512MiB' }, async (request) => {
+  const uid = request.auth && request.auth.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión como admin.');
+  const email = request.auth.token && request.auth.token.email;
+  let esAdmin = email === 'admin@huequito.com';
+  if (!esAdmin) {
+    const u = await db.collection('users').doc(uid).get();
+    esAdmin = u.exists && u.get('role') === 'admin';
+  }
+  if (!esAdmin) throw new HttpsError('permission-denied', 'Solo el admin puede probar las etiquetas.');
+
+  const ids = Array.isArray(request.data && request.data.huecaIds) ? request.data.huecaIds.slice(0, 30).map(String) : null;
+  const docs = ids
+    ? (await Promise.all(ids.map((id) => db.collection('huecas').doc(id).get()))).filter((d) => d.exists)
+    : (await db.collection('huecas').get()).docs.slice(0, 30);
+
+  const resultados = [];
+  // De a 4 para no saturar el modelo
+  for (let i = 0; i < docs.length; i += 4) {
+    const lote = docs.slice(i, i + 4);
+    resultados.push(...await Promise.all(lote.map(async (d) => {
+      const data = d.data();
+      const base = { id: d.id, nombre: String(data.name || ''), platos: etiquetasIa.platosDe(data).length };
+      if (base.platos < 2) return { ...base, error: 'El menú tiene muy pocos platos' };
+      try {
+        const { respuesta, modelo } = await etiquetasIa.preguntarIa(etiquetasIa.construirPrompt(data), logger);
+        const { campos, nota } = etiquetasIa.validarEtiquetas(respuesta, data);
+        return { ...base, modelo, campos, nota };
+      } catch (err) {
+        return { ...base, error: String(err && err.message || err).slice(0, 300) };
+      }
+    })));
+  }
+  return { resultados };
+});
