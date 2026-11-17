@@ -971,7 +971,9 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (q.imageUrl.isNotEmpty)
+                  if (q.imageUrl.startsWith('assets/'))
+                    Image.asset(q.imageUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())
+                  else if (q.imageUrl.isNotEmpty)
                     Image.network(
                       webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
                       q.imageUrl,

@@ -1,0 +1,612 @@
+[
+  {
+    "id": "seed_q01",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q01.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 112.4
+  },
+  {
+    "id": "seed_q01_a",
+    "opcion": "Caldito levanta muertos",
+    "descripcion": "Caldo de pata o de gallina humeante",
+    "archivo": "seed_q01_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Caldo de pata.jpg",
+    "autor": "Ceibos",
+    "licencia": "CC0",
+    "tamano_kb": 59.7
+  },
+  {
+    "id": "seed_q01_b",
+    "opcion": "Hornado o fritada con mote",
+    "descripcion": "Fritada u hornado con mote",
+    "archivo": "seed_q01_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:CUENCA - CIUDAD - GENTE - GASTRONOMÍA (18136357868).jpg",
+    "autor": "Agencia de Noticias ANDES",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 67.0
+  },
+  {
+    "id": "seed_q01_c",
+    "opcion": "Quesadilla o pan con café",
+    "descripcion": "Quesadilla quiteña con taza de café",
+    "archivo": "seed_q01_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Café con leche y una tosta de jamón ibérico con aceite y tomate.jpg",
+    "autor": "Cayetano",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 59.0
+  },
+  {
+    "id": "seed_q01_d",
+    "opcion": "Lo más auténtico del mercado",
+    "descripcion": "Puesto de comida en un mercado de Quito",
+    "archivo": "seed_q01_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:CL Santiago 1203 (4) (16608921273).jpg",
+    "autor": "Diego Tirira from Quito, Ecuador",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 104.0
+  },
+  {
+    "id": "seed_q02",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q02.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 123.2
+  },
+  {
+    "id": "seed_q02_a",
+    "opcion": "Encebollado",
+    "descripcion": "Plato de encebollado",
+    "archivo": "seed_q02_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Semifinal_del_Campeonato_del_Encebollado_en_Esmeraldas_2015_(18062294436).jpg",
+    "autor": "Ministerio de Turismo Ecuador from Ecuador",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 31.3
+  },
+  {
+    "id": "seed_q02_b",
+    "opcion": "Hornado",
+    "descripcion": "Hornado con mote y llapingachos",
+    "archivo": "seed_q02_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Hornado en Iñaquito.jpg",
+    "autor": "Pedro M. Martínez Corada (www.martinezcorada.es)",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 114.6
+  },
+  {
+    "id": "seed_q02_c",
+    "opcion": "Guatita",
+    "descripcion": "Guatita con papa",
+    "archivo": "seed_q02_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Guatita.jpg",
+    "autor": "TupakAmaruIshkay",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 41.6
+  },
+  {
+    "id": "seed_q02_d",
+    "opcion": "Empanada de viento",
+    "descripcion": "Empanadas de viento en un puesto",
+    "archivo": "seed_q02_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Empanadas_de_viento_.jpg",
+    "autor": "BryanGuev13",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 105.2
+  },
+  {
+    "id": "seed_q03",
+    "opcion": "Foto de la pregunta del ají",
+    "descripcion": "Rocotos en la planta",
+    "archivo": "seed_q03.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:01_rocoto_perupair.jpg",
+    "autor": "The original uploader was JoeCarrasco at English Wikipedia.",
+    "licencia": "CC BY-SA 3.0",
+    "tamano_kb": 46.5
+  },
+  {
+    "id": "seed_q04",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q04.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 134.3
+  },
+  {
+    "id": "seed_q04_a",
+    "opcion": "Un mercado popular, bullicioso",
+    "descripcion": "Puestos de un mercado de Quito",
+    "archivo": "seed_q04_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Fruit_Market_in_Quito,_Ecuador.jpg",
+    "autor": "Trberg46",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 107.5
+  },
+  {
+    "id": "seed_q04_b",
+    "opcion": "Una hueca clásica de barrio",
+    "descripcion": "Comedor sencillo con sillas plásticas",
+    "archivo": "seed_q04_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:COMEDOR_DEL_COLEGIO_%22_4_DE_NOVIEMBRE_%22_-_panoramio.jpg",
+    "autor": "Ruysdael Chinga",
+    "licencia": "CC BY-SA 3.0",
+    "tamano_kb": 46.3
+  },
+  {
+    "id": "seed_q04_c",
+    "opcion": "Al paso, rápido",
+    "descripcion": "Carrito o puesto de comida en la calle",
+    "archivo": "seed_q04_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:(street food) Arepas Venezolanas. Street food in Quito.Ecuador, six on the ready.jpg",
+    "autor": "David Adam Kess",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 63.7
+  },
+  {
+    "id": "seed_q04_d",
+    "opcion": "Cafetería con pan",
+    "descripcion": "Vitrina de panadería o cafetería con pan recién hecho",
+    "archivo": "seed_q04_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Bog Panadería vitrina.JPG",
+    "autor": "Felipe Restrepo Acosta",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 79.2
+  },
+  {
+    "id": "seed_q05",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q05.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 135.0
+  },
+  {
+    "id": "seed_q05_a",
+    "opcion": "Mote",
+    "descripcion": "Chicharrón con mote y tostado",
+    "archivo": "seed_q05_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Chicharr%C3%B3n_con_mote_y_tostado.jpg",
+    "autor": "TupakAmaruIshkay",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 57.7
+  },
+  {
+    "id": "seed_q05_b",
+    "opcion": "Papas fritas",
+    "descripcion": "Papas fritas",
+    "archivo": "seed_q05_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Papas fritas (plato).jpg",
+    "autor": "Horacio Cambeiro",
+    "licencia": "CC BY 4.0",
+    "tamano_kb": 94.2
+  },
+  {
+    "id": "seed_q06",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q06.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 84.7
+  },
+  {
+    "id": "seed_q06_a",
+    "opcion": "Almuerzo completo con sopa y segundo",
+    "descripcion": "Seco de chivo con arroz",
+    "archivo": "seed_q06_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo.jpg",
+    "autor": "Diego Crespo",
+    "licencia": "CC BY-SA 3.0",
+    "tamano_kb": 22.7
+  },
+  {
+    "id": "seed_q06_b",
+    "opcion": "Una tripleta de salchipapa y gaseosa",
+    "descripcion": "Salchipapa con gaseosa",
+    "archivo": "seed_q06_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Salchipapas_Plaza_de_Armas.jpg",
+    "autor": "Jorge Gobbi",
+    "licencia": "CC BY 2.0",
+    "tamano_kb": 39.9
+  },
+  {
+    "id": "seed_q06_c",
+    "opcion": "Tres empanadas con morocho",
+    "descripcion": "Empanadas con un vaso de morocho",
+    "archivo": "seed_q06_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Empanada - Stu Spivack.jpg",
+    "autor": "stu_spivack",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 40.1
+  },
+  {
+    "id": "seed_q07",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q07.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 125.7
+  },
+  {
+    "id": "seed_q07_a",
+    "opcion": "Desayuno contundente",
+    "descripcion": "Desayuno criollo (bolón o tortillas, huevo, café)",
+    "archivo": "seed_q07_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Bolón de verde Santa cruz 2021-11-14.jpg",
+    "autor": "Z thomas",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 65.9
+  },
+  {
+    "id": "seed_q07_b",
+    "opcion": "Al almuerzo, sin falta",
+    "descripcion": "Seco de gallina con arroz y maduro",
+    "archivo": "seed_q07_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Seco_de_gallina.jpg",
+    "autor": "Montielec98",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 50.6
+  },
+  {
+    "id": "seed_q07_c",
+    "opcion": "A media tarde con un dulce",
+    "descripcion": "Café con quimbolitos",
+    "archivo": "seed_q07_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_quimbolitos.jpg",
+    "autor": "TupakAmaruIshkay",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 55.6
+  },
+  {
+    "id": "seed_q07_d",
+    "opcion": "Bien de noche, después de salir",
+    "descripcion": "Puesto de comida en la noche",
+    "archivo": "seed_q07_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Night_Street_Food_Stall_Hyderabad.jpg",
+    "autor": "STLLR Photo",
+    "licencia": "CC BY 2.0",
+    "tamano_kb": 57.5
+  },
+  {
+    "id": "seed_q08",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q08.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 120.3
+  },
+  {
+    "id": "seed_q08_a",
+    "opcion": "Helado de paila o un postre",
+    "descripcion": "Copa de helado de paila",
+    "archivo": "seed_q08_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:HELADOS_DE_PAILA_(40475435140).jpg",
+    "autor": "Archivo  Medios Públicos EP",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 43.2
+  },
+  {
+    "id": "seed_q08_b",
+    "opcion": "Pollo broaster o alitas",
+    "descripcion": "Pollo frito",
+    "archivo": "seed_q08_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Fried_Chicken_(Unsplash).jpg",
+    "autor": "Brian Chan tigerrulezzz",
+    "licencia": "CC0",
+    "tamano_kb": 45.1
+  },
+  {
+    "id": "seed_q08_c",
+    "opcion": "Fritada con cuero o asado",
+    "descripcion": "Fritada con cuero reventado",
+    "archivo": "seed_q08_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:CUENCA - CIUDAD - GENTE - GASTRONOMÍA (18136357868).jpg",
+    "autor": "Agencia de Noticias ANDES",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 67.0
+  },
+  {
+    "id": "seed_q08_d",
+    "opcion": "Empanadas de viento con morocho caliente",
+    "descripcion": "Empanadas de viento en un puesto",
+    "archivo": "seed_q08_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Empanadas_de_viento_.jpg",
+    "autor": "BryanGuev13",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 105.2
+  },
+  {
+    "id": "seed_q09",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q09.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 98.9
+  },
+  {
+    "id": "seed_q09_b",
+    "opcion": "Lo de siempre: seco de pollo",
+    "descripcion": "Seco de pollo con arroz",
+    "archivo": "seed_q09_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Seco_de_Pollo.jpg",
+    "autor": "Maryte Peralta",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 60.1
+  },
+  {
+    "id": "seed_q09_c",
+    "opcion": "Varias cositas",
+    "descripcion": "Mesa con varios piqueos pequeños",
+    "archivo": "seed_q09_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Canchita piqueo.jpg",
+    "autor": "MiguelAlanCS",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 71.0
+  },
+  {
+    "id": "seed_q10",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q10.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 92.6
+  },
+  {
+    "id": "seed_q10_a",
+    "opcion": "Colada morada",
+    "descripcion": "Colada morada con guagua de pan",
+    "archivo": "seed_q10_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:COLADA MORADA Y GUAGUAS DE PAN (38016381802).jpg",
+    "autor": "Agencia de Noticias ANDES",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 78.1
+  },
+  {
+    "id": "seed_q10_b",
+    "opcion": "Café pasado",
+    "descripcion": "Taza de café pasado (de chuspa o filtro de tela)",
+    "archivo": "seed_q10_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:A small cup of coffee.JPG",
+    "autor": "Julius Schorzman",
+    "licencia": "CC BY-SA 2.0",
+    "tamano_kb": 43.0
+  },
+  {
+    "id": "seed_q11",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q11.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 60.5
+  },
+  {
+    "id": "seed_q11_a",
+    "opcion": "Dos platos, mínimo",
+    "descripcion": "Plato de fanesca con huevo, maduro y empanadita",
+    "archivo": "seed_q11_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Fanesca Ecuatoriana.jpg",
+    "autor": "Montielec98",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 54.6
+  },
+  {
+    "id": "seed_q12",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q12.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 119.4
+  },
+  {
+    "id": "seed_q12_a",
+    "opcion": "Tripa mishqui",
+    "descripcion": "Tripa mishqui con papas",
+    "archivo": "seed_q12_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Tripa_mishki.png",
+    "autor": "Noa SVFB",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 30.0
+  },
+  {
+    "id": "seed_q12_b",
+    "opcion": "Caldo de 31",
+    "descripcion": "Caldo de pata (menudencias)",
+    "archivo": "seed_q12_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Caldo_de_pata.jpg",
+    "autor": "Ceibos",
+    "licencia": "CC0",
+    "tamano_kb": 44.5
+  },
+  {
+    "id": "seed_q12_c",
+    "opcion": "Cuy asado",
+    "descripcion": "Cuy asado con papas",
+    "archivo": "seed_q12_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Cuy asado.jpg",
+    "autor": "Pedro M. Martínez Corada · https://martinezcorada.es",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 97.5
+  },
+  {
+    "id": "seed_q12_d",
+    "opcion": "Yaguarlocro",
+    "descripcion": "Yaguarlocro con aguacate",
+    "archivo": "seed_q12_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Plato de Yahuarlocro.jpg",
+    "autor": "Freddy eduardo",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 85.6
+  },
+  {
+    "id": "seed_q13",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q13.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 119.3
+  },
+  {
+    "id": "seed_q13_a",
+    "opcion": "Helado de paila",
+    "descripcion": "Helado de paila batido en la paila sobre hielo",
+    "archivo": "seed_q13_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Quito,_helado_de_paila,_street_food,_ice_cream.jpg",
+    "autor": "David Adam Kess",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 56.3
+  },
+  {
+    "id": "seed_q13_b",
+    "opcion": "Quesadillas",
+    "descripcion": "Quesadillas quiteñas (pastelitos)",
+    "archivo": "seed_q13_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Ecuadorian quesadillas at Cyril bakery.jpg",
+    "autor": "Taty2007",
+    "licencia": "CC BY 4.0",
+    "tamano_kb": 87.0
+  },
+  {
+    "id": "seed_q13_c",
+    "opcion": "Espumilla",
+    "descripcion": "Espumilla en cono",
+    "archivo": "seed_q13_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Espumilla.jpg",
+    "autor": "LittleT889",
+    "licencia": "CC BY 4.0",
+    "tamano_kb": 48.3
+  },
+  {
+    "id": "seed_q13_d",
+    "opcion": "Higos con queso",
+    "descripcion": "Higos en almíbar con queso fresco",
+    "archivo": "seed_q13_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Higos con queso.jpg",
+    "autor": "Saldeplata",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 64.5
+  },
+  {
+    "id": "seed_q14",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q14.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 161.5
+  },
+  {
+    "id": "seed_q14_a",
+    "opcion": "Hornado",
+    "descripcion": "Hornado con mote y llapingachos",
+    "archivo": "seed_q14_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Hornado en Iñaquito.jpg",
+    "autor": "Pedro M. Martínez Corada (www.martinezcorada.es)",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 114.6
+  },
+  {
+    "id": "seed_q14_b",
+    "opcion": "Fritada",
+    "descripcion": "Fritada con mote y maduro",
+    "archivo": "seed_q14_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Fritada.jpg",
+    "autor": "Meri.isa2606",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 85.9
+  },
+  {
+    "id": "seed_q14_c",
+    "opcion": "Chuzos",
+    "descripcion": "Chuzos de carne en la parrilla",
+    "archivo": "seed_q14_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Anticuchos_peruanos.jpg",
+    "autor": "Jimena Bernal",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 56.0
+  },
+  {
+    "id": "seed_q14_d",
+    "opcion": "Costilla BBQ",
+    "descripcion": "Costillas glaseadas con BBQ",
+    "archivo": "seed_q14_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Glazed_barbecue_ribs_arranged_on_a_wooden_board.jpg",
+    "autor": "Oleg Yunakov",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 72.2
+  },
+  {
+    "id": "seed_q15",
+    "opcion": "Foto de la pregunta",
+    "descripcion": "Collage con las fotos de las opciones de la pregunta (ver sus créditos)",
+    "archivo": "seed_q15.jpg",
+    "link": "",
+    "autor": "Ver las fotos de las opciones",
+    "licencia": "Las de cada foto",
+    "tamano_kb": 114.0
+  },
+  {
+    "id": "seed_q15_a",
+    "opcion": "Todas las salsas",
+    "descripcion": "Salchipapa con varias salsas",
+    "archivo": "seed_q15_a.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Salchipapa_Coste%C3%B1o.jpg",
+    "autor": "Migueltautiva",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 39.9
+  },
+  {
+    "id": "seed_q15_b",
+    "opcion": "Huevo frito encima",
+    "descripcion": "Papas fritas con huevo frito",
+    "archivo": "seed_q15_b.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Papas_fritas_con_huevo_frito.jpg",
+    "autor": "Horacio Cambeiro",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 28.9
+  },
+  {
+    "id": "seed_q15_c",
+    "opcion": "Solo ají y mayonesa",
+    "descripcion": "Salchipapa sencilla",
+    "archivo": "seed_q15_c.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Salchipapas_20220704_121159.jpg",
+    "autor": "Josefito123",
+    "licencia": "CC BY-SA 4.0",
+    "tamano_kb": 44.7
+  },
+  {
+    "id": "seed_q15_d",
+    "opcion": "Prefiero un hot dog",
+    "descripcion": "Hot dog con salsas",
+    "archivo": "seed_q15_d.jpg",
+    "link": "https://commons.wikimedia.org/wiki/File:Hot_dog.02.jpg",
+    "autor": "BuzzFarmers",
+    "licencia": "CC BY 2.0",
+    "tamano_kb": 47.2
+  }
+]
