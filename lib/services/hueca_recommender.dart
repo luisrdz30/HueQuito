@@ -101,6 +101,16 @@ class HuecaRecommender {
     return dot / (sqrt(na) * sqrt(nb));
   }
 
+  /// Qué tanto encaja el perfil de la hueca con el usuario (0 a 1). La mitad es el coseno de los
+  /// dos vectores y la otra mitad es el peso que la hueca da al perfil principal del usuario.
+  /// Sin esa segunda mitad, a un Dulcero con callejero y picador cerca le salía primero un local
+  /// de tacos, porque el coseno de perfiles mezclados casi no separa y el horario o el sector
+  /// terminaban decidiendo.
+  static double profileMatch(UserFoodProfile user, Map<String, double> perfil) {
+    final principal = (perfil[user.principal] ?? 0).clamp(0.0, 1.0);
+    return 0.5 * cosine(user.scores, perfil) + 0.5 * principal;
+  }
+
   static bool _isOtherSector(String? sector) {
     final s = (sector ?? '').trim().toLowerCase();
     return s.isEmpty || s == 'todo quito' || s == 'all quito' || s == 'otro' || s == 'other';
@@ -113,7 +123,7 @@ class HuecaRecommender {
     double profilePart = 0;
     final perfil = effectivePerfil(hueca);
     if (perfil.isNotEmpty) {
-      final sim = cosine(user.scores, perfil);
+      final sim = profileMatch(user, perfil);
       profilePart = weightProfile * sim;
       // El motivo nombra el perfil del usuario que más pesa en esta hueca
       String? bestId;

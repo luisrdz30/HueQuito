@@ -88,6 +88,27 @@ void main() {
     expect(recs.first.score, greaterThan(recs.last.score));
   });
 
+  test('a un Dulcero le salen primero los dulces aunque el resto le favorezca a otro local', () {
+    // Caso real: dulcero con callejero y picador cerca, de noche, en los Valles y con ají
+    const dulcero = UserFoodProfile(
+      scores: {'dulcero': 0.30, 'callejero': 0.25, 'picador': 0.25, 'carnivoro': 0.1, 'sopero': 0.05, 'aventurero': 0.05},
+      principal: 'dulcero',
+      picante: 2,
+      ambiente: 'barrio',
+      horario: 'noche',
+      presupuesto: 2,
+      sector: 'Valles',
+    );
+    final huecas = [
+      _hueca('tacomex', sector: 'Valles', perfil: {'callejero': 1, 'picador': 0.5, 'carnivoro': 0.25},
+          ambiente: 'barrio', horario: ['tarde', 'noche'], picante: 2, presupuesto: 2),
+      _hueca('pretil', perfil: {'dulcero': 1, 'picador': 0.75}, ambiente: 'cafeteria', horario: ['desayuno', 'tarde'], picante: 0, presupuesto: 1),
+      _hueca('tradiciones', perfil: {'dulcero': 1, 'picador': 0.5}, ambiente: 'cafeteria', horario: ['tarde'], picante: 0, presupuesto: 1),
+    ];
+    final ids = HuecaRecommender.recommend(dulcero, huecas).map((r) => r.hueca.id).toList();
+    expect(ids.last, 'tacomex');
+  });
+
   test('las huecas sin etiquetas no rompen nada y quedan con menor prioridad', () {
     final huecas = [
       _hueca('vacia'),
