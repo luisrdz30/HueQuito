@@ -5,7 +5,11 @@ import 'package:hue_quito/repositories/hueca_repository.dart';
 /// Sellos gratis si el admin todavía no guardó otro valor (igual que en las Cloud Functions).
 const int kDefaultFreeTierMaxStamps = 50;
 
-/// Configuración global de suscripciones para las huecas
+/// Configuración global de suscripciones para las huecas.
+///
+/// Se guarda en dos documentos: `settings/subscription` (precio, sellos gratis y días de gracia),
+/// que puede leer cualquiera, y `settings/payment` (cuenta bancaria, cédula y correo de cobro),
+/// que solo leen los dueños de huecas y el admin.
 class SubscriptionSettings {
   final double monthlyPrice;
   final int freeTierMaxStamps;
@@ -17,47 +21,62 @@ class SubscriptionSettings {
   final String identificationNumber; // Cédula o RUC
   final String notificationEmail;
 
+  /// Campos que van en el documento privado `settings/payment`.
+  static const paymentKeys = [
+    'bankName', 'accountType', 'accountNumber', 'accountHolder', 'identificationNumber', 'notificationEmail',
+  ];
+
   const SubscriptionSettings({
     this.monthlyPrice = 9.99,
     this.freeTierMaxStamps = kDefaultFreeTierMaxStamps,
     this.gracePeriodDays = 7,
-    this.bankName = 'Banco Pichincha',
-    this.accountType = 'Cuenta de ahorros',
-    this.accountNumber = '2209810135',
-    this.accountHolder = 'Hue-Quito',
-    this.identificationNumber = '1723456789',
-    this.notificationEmail = 'pagos@huequito.com',
+    this.bankName = '',
+    this.accountType = '',
+    this.accountNumber = '',
+    this.accountHolder = '',
+    this.identificationNumber = '',
+    this.notificationEmail = '',
   });
 
-  factory SubscriptionSettings.fromMap(Map<String, dynamic>? data) {
-    if (data == null) return const SubscriptionSettings();
+  /// Lee la configuración pública y, si se pudo leer, la de pago.
+  factory SubscriptionSettings.fromMap(Map<String, dynamic>? data, [Map<String, dynamic>? payment]) {
+    if (data == null && payment == null) return const SubscriptionSettings();
+    final d = data ?? const <String, dynamic>{};
+    final merged = {...d, ...?payment};
+    String text(String key) => merged[key]?.toString() ?? '';
     return SubscriptionSettings(
-      monthlyPrice: (data['monthlyPrice'] as num?)?.toDouble() ?? 9.99,
-      freeTierMaxStamps: (data['freeTierMaxStamps'] as num?)?.toInt() ?? kDefaultFreeTierMaxStamps,
-      gracePeriodDays: (data['gracePeriodDays'] as num?)?.toInt() ?? 7,
-      bankName: data['bankName']?.toString() ?? 'Banco Pichincha',
-      accountType: data['accountType']?.toString() ?? 'Cuenta de ahorros',
-      accountNumber: data['accountNumber']?.toString() ?? '2209810135',
-      accountHolder: data['accountHolder']?.toString() ?? 'Hue-Quito',
-      identificationNumber: data['identificationNumber']?.toString() ?? '1723456789',
-      notificationEmail: data['notificationEmail']?.toString() ?? 'pagos@huequito.com',
+      monthlyPrice: (d['monthlyPrice'] as num?)?.toDouble() ?? 9.99,
+      freeTierMaxStamps: (d['freeTierMaxStamps'] as num?)?.toInt() ?? kDefaultFreeTierMaxStamps,
+      gracePeriodDays: (d['gracePeriodDays'] as num?)?.toInt() ?? 7,
+      bankName: text('bankName'),
+      accountType: text('accountType'),
+      accountNumber: text('accountNumber'),
+      accountHolder: text('accountHolder'),
+      identificationNumber: text('identificationNumber'),
+      notificationEmail: text('notificationEmail'),
     );
   }
 
-  Map<String, dynamic> toMap() {
-    return {
-      'monthlyPrice': monthlyPrice,
-      'freeTierMaxStamps': freeTierMaxStamps,
-      'gracePeriodDays': gracePeriodDays,
-      'bankName': bankName,
-      'accountType': accountType,
-      'accountNumber': accountNumber,
-      'accountHolder': accountHolder,
-      'identificationNumber': identificationNumber,
-      'notificationEmail': notificationEmail,
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
-  }
+  /// Lo que puede ver cualquiera: precio, sellos gratis y días de gracia.
+  Map<String, dynamic> toPublicMap() => {
+        'monthlyPrice': monthlyPrice,
+        'freeTierMaxStamps': freeTierMaxStamps,
+        'gracePeriodDays': gracePeriodDays,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+  /// Datos para la transferencia: solo dueños de huecas y admin.
+  Map<String, dynamic> toPaymentMap() => {
+        'bankName': bankName,
+        'accountType': accountType,
+        'accountNumber': accountNumber,
+        'accountHolder': accountHolder,
+        'identificationNumber': identificationNumber,
+        'notificationEmail': notificationEmail,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+  Map<String, dynamic> toMap() => {...toPublicMap(), ...toPaymentMap()};
 }
 
 enum HuecaSubscriptionState {
@@ -124,21 +143,22 @@ class SubscriptionRepository {
   SubscriptionRepository([FirebaseFirestore? firestore]) : _firestore = firestore;
   FirebaseFirestore get firestore => _firestore ?? FirebaseFirestore.instance;
 
+  /// Datos de pago: si quien pregunta no es dueño de una hueca ni admin, las reglas no lo dejan leer.
+  Future<Map<String, dynamic>?> _paymentData(FirebaseFirestore db) async {
+    try {
+      final doc = await db.collection('settings').doc('payment').get();
+      return doc.data();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Obtiene los ajustes globales de suscripciones
   Future<SubscriptionSettings> getSettings() async {
     try {
-      if (_firestore == null) {
-        try {
-          final doc = await FirebaseFirestore.instance.collection('settings').doc('subscription').get();
-          if (!doc.exists) return const SubscriptionSettings();
-          return SubscriptionSettings.fromMap(doc.data());
-        } catch (_) {
-          return const SubscriptionSettings();
-        }
-      }
-      final doc = await firestore.collection('settings').doc('subscription').get();
-      if (!doc.exists) return const SubscriptionSettings();
-      return SubscriptionSettings.fromMap(doc.data());
+      final db = _firestore ?? FirebaseFirestore.instance;
+      final doc = await db.collection('settings').doc('subscription').get();
+      return SubscriptionSettings.fromMap(doc.data(), await _paymentData(db));
     } catch (_) {
       return const SubscriptionSettings();
     }
@@ -148,18 +168,30 @@ class SubscriptionRepository {
   Stream<SubscriptionSettings> streamSettings() {
     try {
       final db = _firestore ?? FirebaseFirestore.instance;
-      return db.collection('settings').doc('subscription').snapshots().map((doc) {
-        if (!doc.exists) return const SubscriptionSettings();
-        return SubscriptionSettings.fromMap(doc.data());
-      }).handleError((_) => const SubscriptionSettings());
+      return db
+          .collection('settings')
+          .doc('subscription')
+          .snapshots()
+          .asyncMap((doc) async => SubscriptionSettings.fromMap(doc.data(), await _paymentData(db)))
+          .handleError((_) => const SubscriptionSettings());
     } catch (_) {
       return Stream.value(const SubscriptionSettings());
     }
   }
 
-  /// Actualiza los ajustes globales (precio, meta de sellos, banco, etc.)
+  /// Actualiza los ajustes globales. Los datos de pago van al documento privado y se borran del público.
   Future<void> updateSettings(SubscriptionSettings settings) async {
-    await firestore.collection('settings').doc('subscription').set(settings.toMap(), SetOptions(merge: true));
+    final batch = firestore.batch();
+    batch.set(
+      firestore.collection('settings').doc('subscription'),
+      {
+        ...settings.toPublicMap(),
+        for (final k in SubscriptionSettings.paymentKeys) k: FieldValue.delete(),
+      },
+      SetOptions(merge: true),
+    );
+    batch.set(firestore.collection('settings').doc('payment'), settings.toPaymentMap(), SetOptions(merge: true));
+    await batch.commit();
   }
 
   /// Calcula el estado exacto de suscripción de una hueca

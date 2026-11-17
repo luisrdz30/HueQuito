@@ -5,15 +5,33 @@ import 'package:hue_quito/repositories/subscription_repository.dart';
 
 void main() {
   group('SubscriptionSettings Unit Tests', () {
-    test('Default values match agreed specifications (\$9.99, 50 stamps, 7 days grace, Pichincha)', () {
+    test('Valores por defecto: \$9.99, 50 sellos, 7 días de gracia y sin datos de pago inventados', () {
       const settings = SubscriptionSettings();
       expect(settings.monthlyPrice, equals(9.99));
       expect(settings.freeTierMaxStamps, equals(50));
       expect(settings.gracePeriodDays, equals(7));
-      expect(settings.bankName, equals('Banco Pichincha'));
-      expect(settings.accountType, equals('Cuenta de ahorros'));
-      expect(settings.accountNumber, equals('2209810135'));
-      expect(settings.accountHolder, equals('Hue-Quito'));
+      expect(settings.bankName, isEmpty);
+      expect(settings.accountNumber, isEmpty);
+      expect(settings.identificationNumber, isEmpty);
+      expect(settings.notificationEmail, isEmpty);
+    });
+
+    test('Los datos de pago van aparte de lo público', () {
+      final s = SubscriptionSettings.fromMap(
+        {'monthlyPrice': 4.99, 'freeTierMaxStamps': 50, 'gracePeriodDays': 7},
+        {'bankName': 'Banco X', 'accountNumber': '123', 'identificationNumber': '1799999999001', 'notificationEmail': 'pagos@x.ec'},
+      );
+      expect(s.monthlyPrice, 4.99);
+      expect(s.accountNumber, '123');
+      expect(s.identificationNumber, '1799999999001');
+      final pub = s.toPublicMap();
+      for (final k in SubscriptionSettings.paymentKeys) {
+        expect(pub.containsKey(k), isFalse, reason: k);
+      }
+      expect(s.toPaymentMap()['notificationEmail'], 'pagos@x.ec');
+      // Sin permiso para leer los datos de pago, solo queda lo público
+      final soloPublico = SubscriptionSettings.fromMap({'monthlyPrice': 4.99});
+      expect(soloPublico.identificationNumber, isEmpty);
     });
 
     test('Serialization toMap and fromMap works accurately', () {

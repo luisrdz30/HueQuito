@@ -528,13 +528,13 @@ class _SubscriptionPaymentScreenState extends ConsumerState<SubscriptionPaymentS
               ),
               const SizedBox(height: 2),
               Text(
-                value,
+                value.isEmpty ? '—' : value,
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
               ),
             ],
           ),
         ),
-        if (isCopyable)
+        if (isCopyable && value.isNotEmpty)
           IconButton(
             icon: const Icon(Icons.copy, size: 18, color: AppTheme.primary),
             tooltip: 'Copiar',

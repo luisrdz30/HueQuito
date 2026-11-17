@@ -305,8 +305,11 @@ service cloud.firestore {
     // =====================================================================
     // 8. CONFIGURACIÓN GLOBAL (precio, cuenta bancaria de cobro)
     // =====================================================================
+    // El precio y los sellos gratis los lee cualquiera. Los datos de pago (cuenta, cédula y
+    // correo) están en settings/payment y solo los leen los dueños de huecas y el admin.
     match /settings/{settingId} {
-      allow read: if true;
+      allow read: if settingId != 'payment' || isAdmin() ||
+        (isAuthenticated() && userDoc().data.get('role', 'user') == 'business');
       allow write: if isAdmin();
     }
 
