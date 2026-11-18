@@ -2773,5 +2773,1996 @@
    "scheduleEstimated": false,
    "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
   }
+ },
+ {
+  "id": "hueca_real_super_morochos_5esquinas",
+  "name": "Super Morochos de las 5 Esquinas",
+  "sector": "Sur",
+  "address": "Calle Pedro Cepero, Las 5 Esquinas, Chimbacalle",
+  "location": {
+   "latitude": -0.2469482,
+   "longitude": -78.5133655
+  },
+  "description": {
+   "es": "Los primeros morochos de Las 5 Esquinas, desde 1930. Morocho con empanadas, secos de chivo, carne y pollo, guatita y caldos de menudencia a precios de barrio.",
+   "en": "The first morochos of Las 5 Esquinas, since 1930: morocho with empanadas, goat, beef and chicken stews, guatita and giblet soups at neighborhood prices."
+  },
+  "mainDish": {
+   "emoji": "🍛",
+   "name": {
+    "es": "Morocho",
+    "en": "Morocho (corn drink)"
+   },
+   "price": 0.8,
+   "isPriceEstimated": false
+  },
+  "schedule": {
+   "monday": "07:00 - 19:00",
+   "tuesday": "07:00 - 19:00",
+   "wednesday": "07:00 - 19:00",
+   "thursday": "07:00 - 19:00",
+   "friday": "07:00 - 19:00",
+   "saturday": "07:00 - 19:00",
+   "sunday": "07:00 - 15:00"
+  },
+  "tags": [
+   "Secos",
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_super_morochos_5esquinas/portada.jpg",
+   "https://huequito-b091a.web.app/seed/real_super_morochos_5esquinas/local.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Morocho",
+     "en": "Morocho (corn drink)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 0.8,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Empanada de viento",
+     "en": "Empanada de viento (cheese turnover)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 0.4,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Seco de chivo",
+     "en": "Goat stew"
+    },
+    "description": {
+     "es": "Con cola o quaker",
+     "en": ""
+    },
+    "price": 3.25,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Seco de carne",
+     "en": "Beef stew"
+    },
+    "description": {
+     "es": "Con cola o quaker",
+     "en": ""
+    },
+    "price": 2.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Seco de pollo",
+     "en": "Chicken stew"
+    },
+    "description": {
+     "es": "Con cola o quaker",
+     "en": ""
+    },
+    "price": 2.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Guatita con huevo",
+     "en": "Guatita with egg"
+    },
+    "description": {
+     "es": "Con quaker",
+     "en": ""
+    },
+    "price": 2.25,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Caldo de gallina",
+     "en": "Hen soup"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 2.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Papas con cuero",
+     "en": "Potato soup with pork skin"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.75,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_9",
+    "name": {
+     "es": "Menestras",
+     "en": "Menestra (beans or lentils)"
+    },
+    "description": {
+     "es": "De pollo, carne o chuleta",
+     "en": ""
+    },
+    "price": 3.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_10",
+    "name": {
+     "es": "Caldo de menudencia con huevo",
+     "en": "Giblet soup with egg"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps (pizarra de precios); El Comercio (huecas de las 5 Esquinas)",
+   "mapsName": "Super Morochos de las 5 Esquinas",
+   "mapsRating": "4.2 (29)",
+   "estimatedPrices": [],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_tripitas_mishky",
+  "name": "Las Tripitas Mishky",
+  "sector": "Sur",
+  "address": "Bartolomé Alves y Alpahuasi, sur de Quito",
+  "location": {
+   "latitude": -0.2443284,
+   "longitude": -78.5107757
+  },
+  "description": {
+   "es": "Tripas asadas con papas, mote y zarza de maní en el sur de Quito, más guatita, seco de chivo y la bandera de la casa. Los fines de semana hay caldo de gallina y papas con librillo.",
+   "en": "Grilled tripe with potatoes, mote and peanut sauce in south Quito, plus guatita, goat stew and the house combo. Weekends add hen soup."
+  },
+  "mainDish": {
+   "emoji": "🍲",
+   "name": {
+    "es": "Tripas con papas y mote",
+    "en": "Tripe with potatoes and mote"
+   },
+   "price": 2.75,
+   "isPriceEstimated": false
+  },
+  "schedule": {
+   "monday": "16:00 - 22:00",
+   "tuesday": "16:00 - 22:00",
+   "wednesday": "16:00 - 22:00",
+   "thursday": "16:00 - 22:00",
+   "friday": "12:00 - 22:00",
+   "saturday": "12:00 - 22:00",
+   "sunday": "12:00 - 20:00"
+  },
+  "tags": [
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_tripitas_mishky/portada.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "098 486 9532",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Tripas con papas y mote",
+     "en": "Tripe with potatoes and mote"
+    },
+    "description": {
+     "es": "Tripas, zarza de maní, papas y mote",
+     "en": ""
+    },
+    "price": 2.75,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_tripitas_mishky/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_tripitas_mishky/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Tripas con cuero",
+     "en": "Tripe with pork skin"
+    },
+    "description": {
+     "es": "Tripas, papas, mote, cuero y zarza de maní",
+     "en": ""
+    },
+    "price": 3.6,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_tripitas_mishky/dish_02.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_tripitas_mishky/dish_02.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Guatita",
+     "en": "Guatita (tripe stew)"
+    },
+    "description": {
+     "es": "Guatita, arroz, huevo y lechuga",
+     "en": ""
+    },
+    "price": 2.75,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Guatita con tripas",
+     "en": "Guatita with tripe"
+    },
+    "description": {
+     "es": "Con arroz, huevo, aguacate y tripas",
+     "en": ""
+    },
+    "price": 3.8,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Seco de chivo",
+     "en": "Goat stew"
+    },
+    "description": {
+     "es": "Con papa, arroz, lechuga y aguacate",
+     "en": ""
+    },
+    "price": 4.85,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Mishky bandera",
+     "en": "Mishky combo platter"
+    },
+    "description": {
+     "es": "Guatita, seco de chivo, tripas, arroz y aguacate",
+     "en": ""
+    },
+    "price": 6.15,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Papas con cuero y librillo",
+     "en": "Potato soup with pork skin and tripe"
+    },
+    "description": {
+     "es": "Viernes a domingo",
+     "en": ""
+    },
+    "price": 3.55,
+    "category": "Sopas y Caldos",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_tripitas_mishky/dish_07.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_tripitas_mishky/dish_07.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Caldo de gallina",
+     "en": "Hen soup"
+    },
+    "description": {
+     "es": "Viernes a domingo",
+     "en": ""
+    },
+    "price": 3.55,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_9",
+    "name": {
+     "es": "Morocho con empanada",
+     "en": "Morocho with empanada"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.65,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_10",
+    "name": {
+     "es": "Jugo natural",
+     "en": "Fresh juice"
+    },
+    "description": {
+     "es": "Naranja, guanábana, mora, tomate de árbol o naranjilla",
+     "en": ""
+    },
+    "price": 1.4,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps (carta con precios)",
+   "mapsName": "Las Tripitas Mishky",
+   "mapsRating": "4.6 (507)",
+   "estimatedPrices": [],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_caldos31_forestal",
+  "name": "Los Auténticos Caldos de Treintayuno de La Forestal",
+  "sector": "Sur",
+  "address": "Calle Muisne y Jibarra, La Forestal",
+  "location": {
+   "latitude": -0.2544576,
+   "longitude": -78.5068152
+  },
+  "description": {
+   "es": "Caldos de 31 en La Forestal desde 1994, en la tarde y la noche de lunes a sábado. También tortillas con caucara, almejas, choclo con habas y colada morada.",
+   "en": "Caldo de 31 in La Forestal since 1994, afternoons and evenings Monday to Saturday, with potato patties, clams, corn with fava beans and colada morada."
+  },
+  "mainDish": {
+   "emoji": "🍲",
+   "name": {
+    "es": "Caldo de 31",
+    "en": "Caldo de 31 (offal soup)"
+   },
+   "price": 1.5,
+   "isPriceEstimated": false
+  },
+  "schedule": {
+   "monday": "16:00 - 22:00",
+   "tuesday": "16:00 - 22:00",
+   "wednesday": "16:00 - 22:00",
+   "thursday": "16:00 - 22:00",
+   "friday": "16:00 - 22:00",
+   "saturday": "16:00 - 22:00",
+   "sunday": "Cerrado"
+  },
+  "tags": [
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_caldos31_forestal/portada.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "099 263 6435",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Caldo de 31",
+     "en": "Caldo de 31 (offal soup)"
+    },
+    "description": {
+     "es": "Con tostado, limón y cebolla",
+     "en": ""
+    },
+    "price": 1.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_caldos31_forestal/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_caldos31_forestal/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Tortillas con caucara",
+     "en": "Potato patties with beef caucara"
+    },
+    "description": {
+     "es": "Con huevo frito, aguacate y remolacha",
+     "en": ""
+    },
+    "price": 2.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Choclo con habas, queso y mapahuira",
+     "en": "Corn, fava beans, cheese and mapahuira"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Almejas con cola",
+     "en": "Clams with soda"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.5,
+    "category": "Especialidades",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Sopa de almejas",
+     "en": "Clam soup"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Encebollado de cangrejo",
+     "en": "Crab encebollado"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 4.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_caldos31_forestal/dish_06.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_caldos31_forestal/dish_06.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Tostado con chicharrón",
+     "en": "Toasted corn with crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 0.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Colada morada con guagua de pan",
+     "en": "Colada morada with bread baby"
+    },
+    "description": {
+     "es": "De temporada",
+     "en": ""
+    },
+    "price": 0.5,
+    "category": "Bebidas",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_caldos31_forestal/dish_08.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_caldos31_forestal/dish_08.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps (letrero con precios)",
+   "mapsName": "Los Auténtico caldos de Treintayuno de la Forestal",
+   "mapsRating": "4.5 (148)",
+   "estimatedPrices": [
+    "Sopa de almejas",
+    "Encebollado de cangrejo"
+   ],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_esquina_del_sabor",
+  "name": "La Esquina del Sabor",
+  "sector": "Valles",
+  "address": "Conocoto, Valle de los Chillos",
+  "location": {
+   "latitude": -0.2933995,
+   "longitude": -78.4755724
+  },
+  "description": {
+   "es": "Patio de comida de barrio en Conocoto, abierto en la tarde y la noche, con tripa mishqui, tortillas con caucara, caldo de 31 y chocolate de Ambato con empanadas.",
+   "en": "Neighborhood food court in Conocoto, open afternoons and evenings, with tripa mishqui, potato patties with caucara, caldo de 31 and Ambato hot chocolate."
+  },
+  "mainDish": {
+   "emoji": "🍲",
+   "name": {
+    "es": "Tripa mishqui",
+    "en": "Tripa mishqui (grilled tripe)"
+   },
+   "price": 3.0,
+   "isPriceEstimated": true
+  },
+  "schedule": {
+   "monday": "Cerrado",
+   "tuesday": "16:00 - 22:00",
+   "wednesday": "16:00 - 22:00",
+   "thursday": "16:00 - 22:00",
+   "friday": "16:00 - 23:00",
+   "saturday": "16:00 - 23:00",
+   "sunday": "16:00 - 21:00"
+  },
+  "tags": [
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/portada.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Tripa mishqui",
+     "en": "Tripa mishqui (grilled tripe)"
+    },
+    "description": {
+     "es": "Tripa asada con papas, mote y ají",
+     "en": ""
+    },
+    "price": 3.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Tortillas con caucara",
+     "en": "Potato patties with beef caucara"
+    },
+    "description": {
+     "es": "Con huevo frito y remolacha",
+     "en": ""
+    },
+    "price": 3.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/dish_02.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/dish_02.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Menudo con morcilla",
+     "en": "Tripe soup with blood sausage"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Caldo de 31",
+     "en": "Caldo de 31 (offal soup)"
+    },
+    "description": {
+     "es": "Con garbanzo, papa y cebolla",
+     "en": ""
+    },
+    "price": 3.0,
+    "category": "Sopas y Caldos",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/dish_04.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_esquina_del_sabor/dish_04.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Mollejas asadas",
+     "en": "Grilled gizzards"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Chocolate de Ambato con empanadas",
+     "en": "Ambato hot chocolate with empanadas"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 2.5,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Morocho",
+     "en": "Morocho (corn drink)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Empanada de viento",
+     "en": "Empanada de viento (cheese turnover)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps",
+   "mapsName": "La Esquina Del Sabor",
+   "mapsRating": "4.5 (334)",
+   "estimatedPrices": [
+    "Tripa mishqui",
+    "Tortillas con caucara",
+    "Menudo con morcilla",
+    "Caldo de 31",
+    "Mollejas asadas",
+    "Chocolate de Ambato con empanadas",
+    "Morocho",
+    "Empanada de viento"
+   ],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_hornado_el_pupo",
+  "name": "Hornado Pastuso El Pupo",
+  "sector": "Sur",
+  "address": "Av. Mariscal Sucre, C.C. Biloxi, sur de Quito",
+  "location": {
+   "latitude": -0.2578225,
+   "longitude": -78.5442246
+  },
+  "description": {
+   "es": "Hornado pastuso con cuero reventado y tortillas de papa en el sur de Quito, más cuy, conejo, fritada, menudo y caldo de gallina.",
+   "en": "Pasto-style roast pork with crackling and potato patties in south Quito, plus guinea pig, rabbit, fritada, tripe soup and hen soup."
+  },
+  "mainDish": {
+   "emoji": "🐷",
+   "name": {
+    "es": "Hornado pastuso completo",
+    "en": "Full Pasto-style roast pork"
+   },
+   "price": 6.0,
+   "isPriceEstimated": true
+  },
+  "schedule": {
+   "monday": "08:00 - 17:00",
+   "tuesday": "08:00 - 17:00",
+   "wednesday": "08:00 - 17:00",
+   "thursday": "08:00 - 17:00",
+   "friday": "08:00 - 17:00",
+   "saturday": "08:00 - 17:00",
+   "sunday": "08:00 - 16:00"
+  },
+  "tags": [
+   "Hornado",
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/portada.jpg",
+   "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/local.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "099 971 8294",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Hornado pastuso completo",
+     "en": "Full Pasto-style roast pork"
+    },
+    "description": {
+     "es": "Con tortillas de papa, mote, aguacate y agrio",
+     "en": ""
+    },
+    "price": 6.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Plato de hornado sencillo",
+     "en": "Simple roast pork plate"
+    },
+    "description": {
+     "es": "Con tortillas",
+     "en": ""
+    },
+    "price": 4.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_02.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_02.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Fritada",
+     "en": "Fritada (fried pork)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 7.2,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Cuy entero con papas",
+     "en": "Whole guinea pig with potatoes"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 15.0,
+    "category": "Especialidades",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "1/4 de cuy con papas",
+     "en": "Quarter guinea pig with potatoes"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 8.5,
+    "category": "Especialidades",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Gallina frita",
+     "en": "Fried hen"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 5.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Caldo de gallina",
+     "en": "Hen soup"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.25,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Menudo",
+     "en": "Tripe soup"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 4.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_08.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_08.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_9",
+    "name": {
+     "es": "Mote con chicharrón",
+     "en": "Mote with pork crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 4.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_10",
+    "name": {
+     "es": "Choclo con habas, queso y chicharrón",
+     "en": "Corn, fava beans, cheese and crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 4.5,
+    "category": "Entradas",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_10.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornado_el_pupo/dish_10.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps (letreros con precios)",
+   "mapsName": "Hornado Pastuso El Pupo",
+   "mapsRating": "4.5 (1129)",
+   "estimatedPrices": [
+    "Hornado pastuso completo",
+    "Plato de hornado sencillo"
+   ],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_fritadas_otavalo",
+  "name": "Las Ricas Fritadas de Otavalo",
+  "sector": "Sur",
+  "address": "Av. Solanda Oe4-314, Solanda",
+  "location": {
+   "latitude": -0.2703297,
+   "longitude": -78.5444184
+  },
+  "description": {
+   "es": "Fritada al estilo de Otavalo, hecha en paila a la vista, en la Av. Solanda. Se acompaña con mote, tortillas, maduro y tostado, y hay yaguarlocro.",
+   "en": "Otavalo-style fritada cooked in an open pan on Av. Solanda, served with mote, potato patties, plantain and toasted corn, plus yaguarlocro."
+  },
+  "mainDish": {
+   "emoji": "🐷",
+   "name": {
+    "es": "Fritada completa",
+    "en": "Full fritada"
+   },
+   "price": 5.0,
+   "isPriceEstimated": true
+  },
+  "schedule": {
+   "monday": "08:00 - 17:00",
+   "tuesday": "08:00 - 17:00",
+   "wednesday": "08:00 - 17:00",
+   "thursday": "08:00 - 17:00",
+   "friday": "08:00 - 17:00",
+   "saturday": "08:00 - 17:00",
+   "sunday": "08:00 - 16:00"
+  },
+  "tags": [
+   "Fritada",
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_fritadas_otavalo/portada.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "(02) 273-5105",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Fritada completa",
+     "en": "Full fritada"
+    },
+    "description": {
+     "es": "Con mote, tortillas, maduro, tostado, aguacate y curtido",
+     "en": ""
+    },
+    "price": 5.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_fritadas_otavalo/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_fritadas_otavalo/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Fritada económica",
+     "en": "Budget fritada"
+    },
+    "description": {
+     "es": "Con mote y tostado",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Yaguarlocro",
+     "en": "Yaguarlocro (potato and blood soup)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_fritadas_otavalo/dish_03.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_fritadas_otavalo/dish_03.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Fritada y yaguarlocro",
+     "en": "Fritada and yaguarlocro"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 7.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Porción de fritada",
+     "en": "Fritada (portion)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 4.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Mote con chicharrón",
+     "en": "Mote with pork crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.0,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Tortillas de papa",
+     "en": "Potato patties"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Chicha o cola",
+     "en": "Chicha or soda"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps",
+   "mapsName": "Las ricas fritadas de Otavalo",
+   "mapsRating": "4.6 (243)",
+   "estimatedPrices": [
+    "Fritada completa",
+    "Fritada económica",
+    "Yaguarlocro",
+    "Fritada y yaguarlocro",
+    "Porción de fritada",
+    "Mote con chicharrón",
+    "Tortillas de papa",
+    "Chicha o cola"
+   ],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_nhorno_de_barro",
+  "name": "N' Horno de Barro",
+  "sector": "Norte",
+  "address": "Calle Van Gogh y Av. John F. Kennedy, junto al C.C. El Condado",
+  "location": {
+   "latitude": -0.1052913,
+   "longitude": -78.4910356
+  },
+  "description": {
+   "es": "Comida típica cocinada en horno de barro con leña de algarrobo, junto a El Condado. Cuy y conejo al horno, seco de chivo y hornado; ganadora del HuecaFest 2026 en el norte.",
+   "en": "Traditional food cooked in a clay oven over carob wood, next to El Condado: guinea pig, rabbit, goat stew and roast pork. HuecaFest 2026 winner for the north."
+  },
+  "mainDish": {
+   "emoji": "🐷",
+   "name": {
+    "es": "Cuy al horno de barro",
+    "en": "Clay-oven guinea pig"
+   },
+   "price": 6.0,
+   "isPriceEstimated": false
+  },
+  "schedule": {
+   "monday": "11:00 - 15:00",
+   "tuesday": "11:00 - 15:00",
+   "wednesday": "11:00 - 15:00",
+   "thursday": "11:00 - 15:00",
+   "friday": "10:00 - 17:00",
+   "saturday": "10:00 - 17:00",
+   "sunday": "Cerrado"
+  },
+  "tags": [
+   "Hornado",
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_nhorno_de_barro/portada.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "099 534 6338",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Cuy al horno de barro",
+     "en": "Clay-oven guinea pig"
+    },
+    "description": {
+     "es": "Con papas y ají de maní",
+     "en": ""
+    },
+    "price": 6.0,
+    "category": "Especialidades",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_nhorno_de_barro/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_nhorno_de_barro/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Conejo al horno de barro",
+     "en": "Clay-oven rabbit"
+    },
+    "description": {
+     "es": "Con papas y ensalada",
+     "en": ""
+    },
+    "price": 6.0,
+    "category": "Especialidades",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Seco de chivo",
+     "en": "Goat stew"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 7.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Hornado",
+     "en": "Hornado (roast pork)"
+    },
+    "description": {
+     "es": "Al horno de leña de algarrobo",
+     "en": ""
+    },
+    "price": 5.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Almuerzo del día",
+     "en": "Set lunch of the day"
+    },
+    "description": {
+     "es": "Sopa, segundo y jugo, de lunes a jueves",
+     "en": ""
+    },
+    "price": 3.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Caldo de gallina",
+     "en": "Hen soup"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Mote con chicharrón",
+     "en": "Mote with pork crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Chicha",
+     "en": "Chicha (corn drink)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps; Primicias (HuecaFest 2026)",
+   "mapsName": "N'Horno de Barro",
+   "mapsRating": "Nuevo",
+   "estimatedPrices": [
+    "Almuerzo del día",
+    "Caldo de gallina",
+    "Mote con chicharrón",
+    "Chicha"
+   ],
+   "scheduleEstimated": false,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_hornados_maria_elena",
+  "name": "Los Ricos Hornados de Doña María Elena",
+  "sector": "Norte",
+  "address": "Calle Andino 141, La Luz",
+  "location": {
+   "latitude": -0.1455641,
+   "longitude": -78.4779164
+  },
+  "description": {
+   "es": "Hornado de Doña María Elena en La Luz, al norte de Quito, con tortillas de papa, mote, cuero reventado y su agrio, más menudo y chicha de la casa.",
+   "en": "Doña María Elena's roast pork in La Luz, north Quito, with potato patties, mote, crackling and agrio, plus tripe soup and house chicha."
+  },
+  "mainDish": {
+   "emoji": "🐷",
+   "name": {
+    "es": "Hornado con tortillas",
+    "en": "Roast pork with potato patties"
+   },
+   "price": 5.6,
+   "isPriceEstimated": false
+  },
+  "schedule": {
+   "monday": "08:00 - 17:00",
+   "tuesday": "08:00 - 17:00",
+   "wednesday": "08:00 - 17:00",
+   "thursday": "08:00 - 17:00",
+   "friday": "08:00 - 17:00",
+   "saturday": "08:00 - 17:00",
+   "sunday": "08:00 - 16:00"
+  },
+  "tags": [
+   "Hornado",
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/portada.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "098 708 0854",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Hornado con tortillas",
+     "en": "Roast pork with potato patties"
+    },
+    "description": {
+     "es": "Con mote, tortillas de papa, cuero reventado y agrio",
+     "en": ""
+    },
+    "price": 5.6,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Hornadito",
+     "en": "Small roast pork plate"
+    },
+    "description": {
+     "es": "Porción pequeña con tortillas y mote",
+     "en": ""
+    },
+    "price": 4.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/dish_02.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/dish_02.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Hornado con agrio y curtido",
+     "en": "Roast pork with agrio and pickles"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 5.6,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/dish_03.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_hornados_maria_elena/dish_03.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Menudo",
+     "en": "Tripe soup"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 2.8,
+    "category": "Sopas y Caldos",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Mote con chicharrón",
+     "en": "Mote with pork crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Porción de tortillas",
+     "en": "Potato patties (portion)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Porción de mote",
+     "en": "Mote (portion)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Jarra de chicha",
+     "en": "Pitcher of chicha"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 2.8,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": false
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps (letrero con precios)",
+   "mapsName": "Hornados Maria Elena - La Luz",
+   "mapsRating": "4.5 (582)",
+   "estimatedPrices": [
+    "Hornadito",
+    "Hornado con agrio y curtido",
+    "Mote con chicharrón",
+    "Porción de tortillas",
+    "Porción de mote"
+   ],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
+ },
+ {
+  "id": "hueca_real_mercedita_hornados",
+  "name": "Mercedita Hornados",
+  "sector": "Valles",
+  "address": "Calle Sucre, Conocoto",
+  "location": {
+   "latitude": -0.2925888,
+   "longitude": -78.4767141
+  },
+  "description": {
+   "es": "Hornado de Conocoto, en el Valle de los Chillos, con cuero reventado, tortillas de papa y agrio. También patita de cerdo, combo cabeza y chicha de jora.",
+   "en": "Conocoto roast pork in the Chillos Valley, with crackling, potato patties and agrio, plus pork trotter, head combo and chicha de jora."
+  },
+  "mainDish": {
+   "emoji": "🐷",
+   "name": {
+    "es": "Hornado completo mediano",
+    "en": "Medium roast pork platter"
+   },
+   "price": 5.0,
+   "isPriceEstimated": true
+  },
+  "schedule": {
+   "monday": "08:00 - 17:30",
+   "tuesday": "08:00 - 17:30",
+   "wednesday": "08:00 - 17:30",
+   "thursday": "08:00 - 17:30",
+   "friday": "08:00 - 17:30",
+   "saturday": "08:00 - 17:30",
+   "sunday": "08:00 - 17:00"
+  },
+  "tags": [
+   "Hornado",
+   "Comida Típica",
+   "Tradicional"
+  ],
+  "priceLevel": "",
+  "rating": 0.0,
+  "reviewCount": 0,
+  "images": [
+   "https://huequito-b091a.web.app/seed/real_mercedita_hornados/portada.jpg",
+   "https://huequito-b091a.web.app/seed/real_mercedita_hornados/local.jpg"
+  ],
+  "isActive": true,
+  "isSectorConfirmed": true,
+  "ownerId": "",
+  "phone": "099 572 4128",
+  "branches": [],
+  "loyaltyCard": {},
+  "secretSticker": {},
+  "subscription": {},
+  "metrics": {
+   "viewCount": 0,
+   "favoriteCount": 0,
+   "routeAdditions": 0,
+   "stampsGiven": 0
+  },
+  "menuItems": [
+   {
+    "id": "dish_1",
+    "name": {
+     "es": "Hornado completo mediano",
+     "en": "Medium roast pork platter"
+    },
+    "description": {
+     "es": "Con mote, tortillas de papa, agrio y curtido",
+     "en": ""
+    },
+    "price": 5.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_mercedita_hornados/dish_01.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_mercedita_hornados/dish_01.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_2",
+    "name": {
+     "es": "Hornado completo grande",
+     "en": "Large roast pork platter"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 6.5,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_mercedita_hornados/dish_02.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_mercedita_hornados/dish_02.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_3",
+    "name": {
+     "es": "Tortillas con hornado",
+     "en": "Potato patties with roast pork"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 4.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "https://huequito-b091a.web.app/seed/real_mercedita_hornados/dish_03.jpg",
+    "image": "https://huequito-b091a.web.app/seed/real_mercedita_hornados/dish_03.jpg",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_4",
+    "name": {
+     "es": "Mote con chicharrón",
+     "en": "Mote with pork crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 3.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_5",
+    "name": {
+     "es": "Patita de cerdo completa",
+     "en": "Pork trotter platter"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 5.0,
+    "category": "Platos Fuertes",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_6",
+    "name": {
+     "es": "Combo cabeza",
+     "en": "Pork head combo"
+    },
+    "description": {
+     "es": "Promoción de cabeza de cerdo",
+     "en": ""
+    },
+    "price": 6.0,
+    "category": "Especialidades",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_7",
+    "name": {
+     "es": "Cuero reventado",
+     "en": "Pork crackling"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 2.5,
+    "category": "Entradas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_8",
+    "name": {
+     "es": "Chicha de jora",
+     "en": "Chicha de jora (corn drink)"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.0,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   },
+   {
+    "id": "dish_9",
+    "name": {
+     "es": "Jugo de naranja",
+     "en": "Orange juice"
+    },
+    "description": {
+     "es": "",
+     "en": ""
+    },
+    "price": 1.5,
+    "category": "Bebidas",
+    "imageUrl": "",
+    "image": "",
+    "isAvailable": true,
+    "isPriceEstimated": true
+   }
+  ],
+  "dataNotes": {
+   "source": "Google Maps; Primicias (Valle de los Chillos)",
+   "mapsName": "Mercedita Hornados",
+   "mapsRating": "4.6 (891)",
+   "estimatedPrices": [
+    "Hornado completo mediano",
+    "Hornado completo grande",
+    "Tortillas con hornado",
+    "Mote con chicharrón",
+    "Patita de cerdo completa",
+    "Combo cabeza",
+    "Cuero reventado",
+    "Chicha de jora",
+    "Jugo de naranja"
+   ],
+   "scheduleEstimated": true,
+   "photos": "Fotos de Google Maps (clientes y local), solo para la versión de prueba mostrada a las huecas."
+  }
  }
 ]
