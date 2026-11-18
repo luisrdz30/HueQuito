@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hue_quito/providers/data_provider.dart';
@@ -325,6 +328,14 @@ class _AdminHuecasScreenState extends ConsumerState<AdminHuecasScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: Colors.amber.shade300)),
                         onPressed: () => context.push('/admin/sectors'),
                       ),
+                      const SizedBox(width: 8),
+                      ActionChip(
+                        avatar: const Icon(Icons.add_business, size: 15, color: Color(0xFF0F172A)),
+                        label: const Text('Agregar huecas reales', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
+                        backgroundColor: const Color(0xFFE0F2FE),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF7DD3FC))),
+                        onPressed: _addRealHuecas,
+                      ),
                     ],
                   ),
                 ),
@@ -425,6 +436,32 @@ class _AdminHuecasScreenState extends ConsumerState<AdminHuecasScreen> {
         ),
       ),
     );
+  }
+
+  /// Agrega las huecas de assets/seed/huecas_reales.json (sin dueño) sin borrar ninguna.
+  Future<void> _addRealHuecas() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Agregar huecas reales'),
+        content: const Text(
+            'Se agregan las huecas del archivo inicial, sin dueño, con su menú y fotos. Las que ya existen no se tocan.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Agregar')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final raw = await rootBundle.loadString('assets/seed/huecas_reales.json');
+      final count = await ref.read(huecaRepositoryProvider).addSeedHuecas(jsonDecode(raw) as List);
+      ref.invalidate(allHuecasStreamProvider);
+      messenger.showSnackBar(SnackBar(content: Text(count == 0 ? 'Ya estaban todas cargadas' : 'Se agregaron $count huecas')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('No se pudieron agregar: $e'), backgroundColor: Colors.redAccent));
+    }
   }
 
   Widget _buildHuecaCard(Hueca hueca) {
@@ -583,6 +620,20 @@ class _AdminHuecasScreenState extends ConsumerState<AdminHuecasScreen> {
                     icon: const Icon(Icons.person_add_alt_1, size: 15, color: Color(0xFF1D4ED8)),
                     label: const Text('Dueño', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                     onPressed: () => _showAssignOwnerDialog(hueca),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFFF7ED),
+                      foregroundColor: const Color(0xFFC2410C),
+                      side: const BorderSide(color: Color(0xFFFED7AA)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    icon: const Icon(Icons.restaurant_menu, size: 15, color: Color(0xFFC2410C)),
+                    label: Text('Menú (${hueca.menuItems.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    onPressed: () => context.push('/admin/huecas/menu', extra: hueca),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(

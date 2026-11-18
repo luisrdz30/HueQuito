@@ -280,6 +280,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AdminHuecaEditScreen(),
       ),
       GoRoute(
+        path: '/admin/huecas/menu',
+        builder: (context, state) => BusinessMenuScreen(adminHueca: state.extra as Hueca?),
+      ),
+      GoRoute(
         path: '/admin/huecas/edit',
         builder: (context, state) {
           final extra = state.extra as Hueca?;

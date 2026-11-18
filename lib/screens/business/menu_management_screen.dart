@@ -13,7 +13,9 @@ import 'package:hue_quito/models/menu_categories.dart';
 import 'package:hue_quito/services/gemini_menu_service.dart';
 
 class BusinessMenuScreen extends ConsumerStatefulWidget {
-  const BusinessMenuScreen({super.key});
+  /// Si viene, el admin edita el menú de esta hueca (aunque no tenga dueño).
+  final Hueca? adminHueca;
+  const BusinessMenuScreen({super.key, this.adminHueca});
 
   @override
   ConsumerState<BusinessMenuScreen> createState() => _BusinessMenuScreenState();
@@ -33,6 +35,19 @@ class _BusinessMenuScreenState extends ConsumerState<BusinessMenuScreen> {
   }
 
   Future<void> _loadHueca() async {
+    final adminHueca = widget.adminHueca;
+    if (adminHueca != null) {
+      final doc = await FirebaseFirestore.instance.collection('huecas').doc(adminHueca.id).get();
+      final h = doc.exists ? Hueca.fromFirestore(doc) : adminHueca;
+      if (mounted) {
+        setState(() {
+          _currentHueca = h;
+          _menuItems = List.from(h.menuItems);
+          _isLoading = false;
+        });
+      }
+      return;
+    }
     setState(() => _isLoading = true);
     final hueca = await ref.read(myHuecaProvider.future);
     if (hueca != null) {
@@ -591,14 +606,15 @@ class _BusinessMenuScreenState extends ConsumerState<BusinessMenuScreen> {
     final isOwnerState = ref.watch(isOwnerProvider).value;
     final currentUser = FirebaseAuth.instance.currentUser;
 
-    if (_currentHueca == null && huecaAsync.value != null) {
+    if (widget.adminHueca == null && _currentHueca == null && huecaAsync.value != null) {
       _currentHueca = huecaAsync.value;
       _menuItems = List.from(_currentHueca!.menuItems);
       _isLoading = false;
     }
 
-    final bool isOwner = isOwnerState ??
-        (currentUser != null && _currentHueca != null && _currentHueca!.ownerId == currentUser.uid);
+    final bool isOwner = widget.adminHueca != null ||
+        (isOwnerState ??
+        (currentUser != null && _currentHueca != null && _currentHueca!.ownerId == currentUser.uid));
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardBg = isDark ? const Color(0xFF1E1E1E) : Colors.white;
@@ -641,7 +657,8 @@ class _BusinessMenuScreenState extends ConsumerState<BusinessMenuScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Menú Digital', style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold)),
+        title: Text(widget.adminHueca != null ? 'Menú · ${widget.adminHueca!.name}' : 'Menú Digital',
+            style: TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold)),
         actions: [
           if (isOwner) ...[
             if (_menuItems.length > 1 && !_isAiProcessing)

@@ -357,6 +357,8 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
   Future<void> _maybeShowNotificationsPrompt() async {
     final huecaId = _currentHueca.id;
     if (huecaId == 'error') return;
+    // Sin dueño nadie publica avisos, así que no tiene sentido invitar a activar alertas
+    if (_currentHueca.ownerId.trim().isEmpty) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final key = 'notif_prompt_seen_$huecaId';
@@ -1122,6 +1124,7 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
 
             // Sección de Avisos Activos / Menú del Día (Visible únicamente si hay publicaciones en las últimas 4 horas)
             _buildActiveAnnouncementsSection(lang),
+            if (_currentHueca.ownerId.trim().isEmpty) _buildNoOwnerNotice(lang),
 
             // Tabs Row
             SingleChildScrollView(
@@ -2089,6 +2092,39 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Aviso para huecas que el admin cargó sin dueño: se pueden visitar y ver su menú,
+  /// pero todavía no entregan sellos ni publican avisos.
+  Widget _buildNoOwnerNotice(String lang) {
+    final isEs = lang == 'es';
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF2A2318) : const Color(0xFFFFF7ED),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFFED7AA)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.info_outline, size: 18, color: Color(0xFFC2410C)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                isEs
+                    ? 'Esta hueca todavía no entrega sellos ni publica avisos en Hue-Quito. Igual puedes ver su menú, guardarla y llegar con la ruta.'
+                    : "This hueca doesn't give stamps or post notices on Hue-Quito yet. You can still see its menu, save it and get directions.",
+                style: TextStyle(fontSize: 12.5, height: 1.35, color: isDark ? Colors.orange.shade100 : const Color(0xFF9A3412)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

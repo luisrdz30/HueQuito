@@ -594,6 +594,31 @@ class HuecaRepository {
     return null;
   }
 
+  /// ADMIN: agrega las huecas de un archivo inicial sin tocar las que ya existen.
+  /// Devuelve cuántas agregó; las que ya están (mismo id) se saltan.
+  Future<int> addSeedHuecas(List<dynamic> seed, {void Function(String step)? onProgress}) async {
+    var count = 0;
+    for (final raw in seed) {
+      final data = Map<String, dynamic>.from(raw as Map);
+      final id = data['id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      final existing = await _db.collection('huecas').doc(id).get();
+      if (existing.exists) {
+        onProgress?.call('Ya estaba: ${data['name']}');
+        continue;
+      }
+      final loc = data['location'];
+      if (loc is Map) {
+        data['location'] = GeoPoint((loc['latitude'] as num).toDouble(), (loc['longitude'] as num).toDouble());
+      }
+      data['createdAt'] = FieldValue.serverTimestamp();
+      onProgress?.call('Cargando ${data['name']}...');
+      await addHueca(data);
+      count++;
+    }
+    return count;
+  }
+
   Future<void> addHueca(Map<String, dynamic> huecaData) async {
     final id = huecaData['id'];
     huecaData['searchTags'] = Hueca.extractSearchKeywords(huecaData);

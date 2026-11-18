@@ -97,6 +97,7 @@ flutter:
     - assets/images/
     - assets/images/quiz/
     - assets/icons/
+    - assets/seed/huecas_reales.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:
