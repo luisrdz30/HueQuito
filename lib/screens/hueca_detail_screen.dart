@@ -1,3 +1,4 @@
+import 'package:hue_quito/widgets/scroll_to_top.dart';
 import 'package:hue_quito/models/notification_model.dart';
 import 'package:hue_quito/utils/schedule_utils.dart';
 import 'dart:async';
@@ -660,7 +661,8 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
             ),
         ],
       ),
-      body: SingleChildScrollView(
+      // En la ficha el menú empieza a media pantalla, así que el botón sale antes
+      body: ScrollToTopWrapper(threshold: 500, child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1155,7 +1157,7 @@ class _HuecaDetailScreenState extends ConsumerState<HuecaDetailScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 

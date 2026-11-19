@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:hue_quito/theme/theme.dart';
 import 'package:hue_quito/providers/settings_provider.dart';
+import 'package:hue_quito/widgets/scroll_to_top.dart';
 
 class MainLayout extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
@@ -70,7 +71,11 @@ class MainLayout extends ConsumerWidget {
     final isEn = lang == 'en';
 
     return Scaffold(
-      body: navigationShell,
+      // Botón para volver arriba en las pestañas del comensal
+      body: ScrollToTopWrapper(
+        resetKey: navigationShell.currentIndex,
+        child: navigationShell,
+      ),
       bottomNavigationBar: Container(
         padding: EdgeInsets.only(top: 8, bottom: 24),
         decoration: BoxDecoration(
