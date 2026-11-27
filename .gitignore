@@ -71,3 +71,9 @@ __pycache__/
 
 # Caché de despliegue de Firebase
 .firebase/
+
+# APK público que se sirve desde hosting (no va al repo)
+/web/descargas/
+
+# Secretos para el emulador de funciones
+functions/.secret.local

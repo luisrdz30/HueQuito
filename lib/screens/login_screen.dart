@@ -11,7 +11,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hue_quito/repositories/user_repository.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  /// Ruta a la que vuelve después de entrar (por ejemplo, la página para guardar una tarjeta).
+  final String? next;
+
+  const LoginScreen({super.key, this.next});
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -290,7 +293,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     }
 
-    context.go('/home');
+    final next = widget.next;
+    context.go(next != null && next.startsWith('/') ? next : '/home');
   }
 
   void _signInWithGoogle() async {

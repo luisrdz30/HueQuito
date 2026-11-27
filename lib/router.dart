@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:hue_quito/screens/business/reward_redeem_screen.dart';
+import 'package:hue_quito/screens/business/customer_stamp_screen.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +12,8 @@ import 'package:hue_quito/screens/register_screen.dart';
 import 'package:hue_quito/screens/route_list_screen.dart';
 import 'package:hue_quito/screens/scan_screen.dart';
 import 'package:hue_quito/screens/album_screen.dart';
+import 'package:hue_quito/screens/join_wallet_screen.dart';
+import 'package:hue_quito/screens/business/wallet_join_qr_screen.dart';
 import 'package:hue_quito/screens/profile_screen.dart';
 import 'package:hue_quito/screens/edit_profile_screen.dart';
 import 'package:hue_quito/screens/hueca_detail_screen.dart';
@@ -96,11 +99,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginScreen(),
+        builder: (context, state) => LoginScreen(next: state.uri.queryParameters['next']),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterScreen(),
+        builder: (context, state) => RegisterScreen(next: state.uri.queryParameters['next']),
       ),
       // BUSINESS SHELL ROUTE
       ShellRoute(
@@ -176,7 +179,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/album',
-                builder: (context, state) => const AlbumScreen(),
+                builder: (context, state) => AlbumScreen(
+                  focusHuecaId: state.uri.queryParameters['hueca'],
+                  focusNonce: state.uri.queryParameters['t'],
+                ),
               ),
             ],
           ),
@@ -312,6 +318,24 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/business/redeem',
         builder: (context, state) => const RewardRedeemScreen(),
+      ),
+      // Página pública: el cliente guarda la tarjeta de una hueca en Google Wallet sin instalar la app
+      GoRoute(
+        path: '/unirse',
+        builder: (context, state) => JoinWalletScreen(huecaId: state.uri.queryParameters['h'] ?? ''),
+      ),
+      GoRoute(
+        path: '/business/wallet-join',
+        builder: (context, state) => const WalletJoinQrScreen(),
+      ),
+      GoRoute(
+        path: '/business/reward-customer',
+        builder: (context, state) => const CustomerStampScreen(redeemMode: true),
+      ),
+      GoRoute(
+        path: '/business/stamp-customer',
+        builder: (context, state) =>
+            CustomerStampScreen(initialStamps: state.extra is int ? state.extra as int : 1),
       ),
       GoRoute(
         path: '/business/branches',

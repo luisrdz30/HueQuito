@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:hue_quito/models/data_consent.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:hue_quito/repositories/route_repository.dart';
 import 'package:hue_quito/services/loyalty_service.dart';
@@ -25,6 +26,11 @@ class UserModel {
   /// Perfil gastronómico del quiz nuevo (null si nunca lo hizo).
   final UserFoodProfile? foodProfile;
 
+  /// Constancia de la autorización de datos de la cuenta (LOPDP). Vacío si aún no acepta.
+  final Map<String, dynamic> privacyConsent;
+
+  bool get hasPrivacyConsent => privacyConsent['accepted'] == true;
+
   UserModel({
     required this.uid,
     required this.name,
@@ -39,6 +45,7 @@ class UserModel {
     this.managedHuecaId,
     this.managedBranchId,
     this.foodProfile,
+    this.privacyConsent = const {},
   });
 
   /// Perfil del quiz nuevo o, si no lo tiene, el armado con la persona del quiz viejo.
@@ -72,6 +79,7 @@ class UserModel {
       managedHuecaId: data['managedHuecaId'] as String?,
       managedBranchId: data['managedBranchId'] as String?,
       foodProfile: UserFoodProfile.fromMap(data['perfilGastronomico']),
+      privacyConsent: data['privacyConsent'] is Map ? Map<String, dynamic>.from(data['privacyConsent']) : const {},
     );
   }
 }
@@ -86,6 +94,13 @@ class UserRepository {
 
   FirebaseFirestore get _db => _firestore ?? FirebaseFirestore.instance;
   FirebaseAuth get _auth => _firebaseAuth ?? FirebaseAuth.instance;
+
+  /// Guarda que el usuario aceptó el tratamiento de los datos de su cuenta.
+  Future<void> acceptPrivacyConsent(String uid, {required bool isEn}) async {
+    await _db.collection('users').doc(uid).set({
+      'privacyConsent': accountConsentRecord(isEn: isEn, acceptedAt: FieldValue.serverTimestamp()),
+    }, SetOptions(merge: true));
+  }
 
   Future<UserModel?> getCurrentUser() async {
     final user = _auth.currentUser;
@@ -1031,6 +1046,6 @@ class UserRepository {
 
   /// Sellos que se ganan al completar todos los cromos de una zona
   /// (los entrega la función reclamarPremioZona, ver LoyaltyService).
-  static const int zonePrizeStamps = 4;
+  static const int zonePrizeStamps = 5;
 
 }

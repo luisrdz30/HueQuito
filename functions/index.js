@@ -1,5 +1,5 @@
 // Cloud Functions de HueQuito: publicación de avisos con límite diario y envío push (FCM).
-const { onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
+const { onDocumentCreated, onDocumentUpdated, onDocumentDeleted } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions, logger } = require('firebase-functions/v2');
@@ -194,7 +194,7 @@ exports.canjearPremio = onDocumentUpdated('reward_claims/{id}', async (event) =>
 // ---------------------------------------------------------------------------
 
 const QR_VIGENCIA_MS = 10 * 60 * 1000;
-const SELLOS_PREMIO_ZONA = 4;
+const SELLOS_PREMIO_ZONA = 5;
 const META_GRATIS_POR_DEFECTO = 50;
 const ZONAS_QUITO = ['Centro', 'Norte', 'Sur', 'Valles'];
 const ID_SEGURO = /^[A-Za-z0-9_.:-]{1,200}$/;
@@ -217,6 +217,15 @@ function huecaHabilitada(data) {
   const activa = data.isActive === true || data.isActive === 'true';
   const confirmada = data.isSectorConfirmed !== undefined ? data.isSectorConfirmed === true : activa;
   return activa && confirmada;
+}
+
+/**
+ * Si la hueca sale en el álbum de cromos por zona. Las huecas nuevas nacen con
+ * zoneRewardConsent.accepted = false; las que existían antes de la autorización no
+ * tienen el campo y siguen participando.
+ */
+function participaEnAlbum(data) {
+  return !(data.zoneRewardConsent && data.zoneRewardConsent.accepted === false);
 }
 
 function nombreSucursal(hueca, branchId) {
@@ -282,37 +291,64 @@ exports.canjearQrSellos = onCall(async (request) => {
       redeemedAt: FieldValue.serverTimestamp(),
     });
 
-    if (userRef) {
-      tx.update(
-        userRef,
-        new FieldPath('gamification', 'huecaStamps', huecaId), FieldValue.increment(sellos),
-        new FieldPath('gamification', 'totalStamps'), FieldValue.increment(sellos),
-        new FieldPath('gamification', 'points'), FieldValue.increment(sellos * 10),
-      );
-    }
-
-    tx.set(huecaRef.collection('stamp_history').doc(), {
-      userId: uid || 'guest_local',
-      stamps: sellos,
-      branchId,
-      branchName,
-      date: FieldValue.serverTimestamp(),
+    aplicarSellos(tx, {
+      huecaRef, hueca, ajustes, userRef, userId: uid || 'guest_local', sellos, branchId, branchName,
+      customerName: userSnap ? primerNombre(userSnap.get('name')) : null,
     });
-
-    // Sellos entregados por la hueca y, si llega a la meta gratis, inicio de la gracia
-    const metrica = { 'metrics.stampsGiven': FieldValue.increment(sellos) };
-    const entregados = Number(hueca.metrics?.stampsGiven) || 0;
-    const meta = Number(ajustes.exists && ajustes.get('freeTierMaxStamps')) || META_GRATIS_POR_DEFECTO;
-    const sub = hueca.subscription || {};
-    if (entregados + sellos >= meta && !sub.gracePeriodStartDate &&
-        sub.status !== 'active' && sub.status !== 'under_review') {
-      metrica['subscription.gracePeriodStartDate'] = FieldValue.serverTimestamp();
-    }
-    tx.update(huecaRef, metrica);
-
     return { huecaId, branchId, branchName, points: sellos };
   });
 });
+
+/**
+ * Lo común a cualquier entrega de sellos, dentro de la transacción: suma al usuario
+ * (si tiene cuenta), deja el historial y cuenta los sellos de la hueca para la suscripción.
+ */
+function aplicarSellos(tx, {
+  huecaRef, hueca, ajustes, userRef, userId, sellos, branchId, branchName, via, customerName, staffUid,
+}) {
+  if (userRef) {
+    tx.update(
+      userRef,
+      new FieldPath('gamification', 'huecaStamps', huecaRef.id), FieldValue.increment(sellos),
+      new FieldPath('gamification', 'totalStamps'), FieldValue.increment(sellos),
+      new FieldPath('gamification', 'points'), FieldValue.increment(sellos * 10),
+    );
+  }
+
+  tx.set(huecaRef.collection('stamp_history').doc(), {
+    userId,
+    stamps: sellos,
+    branchId,
+    branchName,
+    via: via || 'qr_hueca',
+    ...(customerName ? { customerName } : {}),
+    ...(staffUid ? { staffUid } : {}),
+    date: FieldValue.serverTimestamp(),
+  });
+
+  // Historial del comensal (lo lee con miHistorialSellos)
+  if (userRef) {
+    tx.set(userRef.collection('stamp_log').doc(), {
+      huecaId: huecaRef.id,
+      huecaName: hueca.name || '',
+      stamps: sellos,
+      branchName,
+      via: via || 'qr_hueca',
+      date: FieldValue.serverTimestamp(),
+    });
+  }
+
+  // Sellos entregados por la hueca y, si llega a la meta gratis, inicio de la gracia
+  const metrica = { 'metrics.stampsGiven': FieldValue.increment(sellos) };
+  const entregados = Number(hueca.metrics?.stampsGiven) || 0;
+  const meta = Number(ajustes.exists && ajustes.get('freeTierMaxStamps')) || META_GRATIS_POR_DEFECTO;
+  const sub = hueca.subscription || {};
+  if (entregados + sellos >= meta && !sub.gracePeriodStartDate &&
+      sub.status !== 'active' && sub.status !== 'under_review') {
+    metrica['subscription.gracePeriodStartDate'] = FieldValue.serverTimestamp();
+  }
+  tx.update(huecaRef, metrica);
+}
 
 /**
  * Al iniciar sesión, pasa a la cuenta los sellos que el servidor registró con la
@@ -338,6 +374,14 @@ exports.migrarSellosInvitado = onCall(async (request) => {
       porHueca.set(canje.get('huecaId'), (porHueca.get(canje.get('huecaId')) || 0) + sellos);
       total += sellos;
       tx.update(canje.ref, { claimedBy: uid, claimedAt: FieldValue.serverTimestamp() });
+      tx.set(userRef.collection('stamp_log').doc(), {
+        huecaId: canje.get('huecaId'),
+        huecaName: '',
+        stamps: sellos,
+        branchName: canje.get('branchName') || '',
+        via: 'invitado',
+        date: canje.get('redeemedAt') || FieldValue.serverTimestamp(),
+      });
     }
     if (total === 0) return { stamps: 0 };
 
@@ -397,10 +441,11 @@ exports.reclamarPremioZona = onCall(async (request) => {
   const huecas = await db.collection('huecas').get();
   const deLaZona = huecas.docs.filter((d) => {
     const data = d.data();
-    return huecaHabilitada(data) && (normalizarZona(data.sector) || normalizarZona(data.address) || 'Centro') === zona;
+    return huecaHabilitada(data) && participaEnAlbum(data) &&
+      (normalizarZona(data.sector) || normalizarZona(data.address) || 'Centro') === zona;
   });
   if (!deLaZona.some((d) => d.id === huecaId)) {
-    throw new HttpsError('failed-precondition', 'Esa hueca no pertenece a la zona.');
+    throw new HttpsError('failed-precondition', 'Esa hueca no participa en el álbum de esta zona.');
   }
 
   const userRef = db.collection('users').doc(uid);
@@ -423,6 +468,93 @@ exports.reclamarPremioZona = onCall(async (request) => {
   });
   return { stamps: SELLOS_PREMIO_ZONA };
 });
+
+/** Texto que acepta el dueño; se guarda tal cual junto con la fecha para dejar constancia. */
+function textoAutorizacionZona(nombre, zona) {
+  return `Yo, como responsable de ${nombre}, autorizo que mi hueca participe en el álbum de cromos de la zona ${zona}. ` +
+    `Si un comensal completa todos los cromos de esa zona, puede elegir cualquiera de las huecas participantes para ` +
+    `recibir ${SELLOS_PREMIO_ZONA} sellos de premio; si elige mi hueca, los sellos se suman a su tarjeta de mi local ` +
+    `y le entregaré el premio de la tarjeta cuando la complete.`;
+}
+
+/**
+ * El dueño autoriza (o retira) la participación de su hueca en el álbum por zona.
+ * Solo el dueño: un encargado no puede comprometer a la hueca.
+ */
+exports.autorizarPremioZona = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const huecaId = exigirId(request.data?.huecaId, 'La hueca');
+  const acepta = request.data?.accepted;
+  if (typeof acepta !== 'boolean') throw new HttpsError('invalid-argument', 'Falta la respuesta.');
+
+  const huecaRef = db.collection('huecas').doc(huecaId);
+  const snap = await huecaRef.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'No se encontró la hueca.');
+  if (snap.get('ownerId') !== uid) {
+    throw new HttpsError('permission-denied', 'Solo el dueño de la hueca puede dar esta autorización.');
+  }
+  const data = snap.data();
+  const zona = normalizarZona(data.sector) || normalizarZona(data.address) || 'Centro';
+  const texto = textoAutorizacionZona(data.name || 'mi hueca', zona);
+  const registro = {
+    accepted: acepta,
+    at: FieldValue.serverTimestamp(),
+    by: uid,
+    email: String(request.auth.token?.email || ''),
+    zone: zona,
+    stamps: SELLOS_PREMIO_ZONA,
+    text: texto,
+  };
+  const batch = db.batch();
+  batch.update(huecaRef, { zoneRewardConsent: registro });
+  batch.set(huecaRef.collection('consent_log').doc(), registro);
+  await batch.commit();
+  return { accepted: acepta, zone: zona, stamps: SELLOS_PREMIO_ZONA, text: texto };
+});
+
+const DIAS_SOLICITUD_RECHAZADA = 7;
+
+/** Ruta dentro del bucket a partir de la URL de descarga de Firebase Storage. */
+function rutaStorage(url) {
+  const m = /\/o\/([^?]+)/.exec(String(url || ''));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+/**
+ * Borra las solicitudes de huecas rechazadas hace más de 7 días, con su foto. Así los datos
+ * de quien la envió no se guardan más de lo necesario (LOPDP, principio de conservación).
+ */
+async function borrarSolicitudesRechazadas(ahora = Date.now()) {
+  const limite = Timestamp.fromMillis(ahora - DIAS_SOLICITUD_RECHAZADA * 24 * 60 * 60 * 1000);
+  // Se filtra la fecha aquí para no necesitar un índice compuesto (son pocas solicitudes)
+  const rechazadas = await db.collection('hueca_requests').where('status', '==', 'rejected').get();
+  const viejas = rechazadas.docs.filter((d) => {
+    const fecha = d.get('reviewedAt');
+    return fecha && typeof fecha.toMillis === 'function' && fecha.toMillis() <= limite.toMillis();
+  });
+  let borradas = 0;
+  for (const doc of viejas) {
+    const ruta = rutaStorage(doc.get('photoUrl'));
+    if (ruta && ruta.startsWith('hueca_requests/')) {
+      try {
+        await admin.storage().bucket().file(ruta).delete({ ignoreNotFound: true });
+      } catch (err) {
+        logger.warn(`No se pudo borrar la foto de la solicitud ${doc.id}: ${err.message}`);
+      }
+    }
+    await doc.ref.delete();
+    borradas++;
+  }
+  if (borradas) logger.info(`Se borraron ${borradas} solicitudes rechazadas`);
+  return borradas;
+}
+exports._borrarSolicitudesRechazadas = borrarSolicitudesRechazadas;
+
+exports.limpiarSolicitudesRechazadas = onSchedule(
+  { schedule: 'every day 03:00', timeZone: 'America/Guayaquil' },
+  async () => { await borrarSolicitudesRechazadas(); },
+);
 
 /** Avisa por push al dueño cuando el admin aprueba la solicitud de su hueca. */
 exports.avisarHuecaAprobada = onDocumentUpdated('hueca_requests/{id}', async (event) => {
@@ -604,4 +736,325 @@ exports.probarEtiquetasIa = onCall({ timeoutSeconds: 300, memory: '512MiB' }, as
     })));
   }
   return { resultados };
+});
+
+// ---------------------------------------------------------------------------
+// QR del comensal y tarjetas de Google Wallet. El comensal tiene un solo código
+// (el mismo en la app y en todas sus tarjetas del Wallet); la hueca lo escanea y
+// el servidor le entrega los sellos. Lo de Wallet necesita el secreto
+// WALLET_SERVICE_ACCOUNT y el parámetro WALLET_ISSUER_ID (ver docs/WALLET.md).
+// ---------------------------------------------------------------------------
+const wallet = require('./wallet');
+const { defineSecret, defineString } = require('firebase-functions/params');
+
+const WALLET_CUENTA = defineSecret('WALLET_SERVICE_ACCOUNT');
+const WALLET_ISSUER = defineString('WALLET_ISSUER_ID', { default: '' });
+const ESPERA_ENTRE_SELLOS_MS = 10 * 60 * 1000;
+
+function configWallet() {
+  const issuerId = (WALLET_ISSUER.value() || '').trim();
+  let cuenta = null;
+  try {
+    cuenta = JSON.parse(WALLET_CUENTA.value() || 'null');
+  } catch (_) {
+    cuenta = null;
+  }
+  if (!issuerId || !cuenta || !cuenta.client_email || !cuenta.private_key) return null;
+  return { issuerId, cuenta };
+}
+
+/** Código del usuario: lo crea la primera vez. Solo el servidor escribe member_cards y member_codes. */
+async function obtenerCodigoSocio(uid) {
+  const tarjetaRef = db.collection('member_cards').doc(uid);
+  const existente = await tarjetaRef.get();
+  if (existente.exists && existente.get('code')) return existente.get('code');
+
+  for (let intento = 0; intento < 5; intento++) {
+    const codigo = wallet.nuevoCodigo();
+    const codigoRef = db.collection('member_codes').doc(codigo);
+    const creado = await db.runTransaction(async (tx) => {
+      const [tarjeta, ocupado] = await Promise.all([tx.get(tarjetaRef), tx.get(codigoRef)]);
+      if (tarjeta.exists && tarjeta.get('code')) return tarjeta.get('code');
+      if (ocupado.exists) return null;
+      tx.set(codigoRef, { uid, createdAt: FieldValue.serverTimestamp() });
+      tx.set(tarjetaRef, { code: codigo, createdAt: FieldValue.serverTimestamp() }, { merge: true });
+      return codigo;
+    });
+    if (creado) return creado;
+  }
+  throw new HttpsError('internal', 'No se pudo crear tu código. Intenta de nuevo.');
+}
+
+async function exigirPerfil(uid) {
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión para tener tu QR.');
+  const user = await db.collection('users').doc(uid).get();
+  if (!user.exists) throw new HttpsError('failed-precondition', 'Crea tu cuenta para tener tu QR.');
+  return user;
+}
+
+const primerNombre = (nombre) => String(nombre || '').trim().split(/\s+/)[0] || 'Cliente';
+
+/** El comensal pide su código para mostrarlo en la app. */
+exports.miCodigoSocio = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  await exigirPerfil(uid);
+  const codigo = await obtenerCodigoSocio(uid);
+  return { code: codigo, qr: wallet.valorQr(codigo), display: wallet.codigoLegible(codigo) };
+});
+
+/**
+ * La hueca escanea el QR del comensal y le da sellos. Solo el dueño o un encargado
+ * de esa hueca; la sucursal sale de la invitación del encargado, no de la app.
+ */
+exports.sellarCliente = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const huecaId = exigirId(request.data?.huecaId, 'La hueca');
+  const codigo = wallet.leerCodigo(request.data?.code);
+  if (!codigo) throw new HttpsError('invalid-argument', 'Este no es un QR de cliente de HueQuito.');
+  const sellos = request.data?.stamps;
+  if (!Number.isInteger(sellos) || sellos < 1 || sellos > 10) {
+    throw new HttpsError('invalid-argument', 'Puedes dar de 1 a 10 sellos.');
+  }
+
+  const huecaRef = db.collection('huecas').doc(huecaId);
+  const huecaPrevia = await huecaRef.get();
+  if (!huecaPrevia.exists) throw new HttpsError('not-found', 'No se encontró la hueca.');
+  let branchId = 'matriz';
+  if (huecaPrevia.get('ownerId') !== uid) {
+    const correo = String(request.auth.token?.email || '').toLowerCase();
+    const invitacion = correo ? await db.collection('branch_invitations').doc(correo).get() : null;
+    if (!invitacion || !invitacion.exists || invitacion.get('huecaId') !== huecaId) {
+      throw new HttpsError('permission-denied', 'Solo el personal de la hueca puede dar sellos.');
+    }
+    branchId = typeof invitacion.get('branchId') === 'string' && invitacion.get('branchId') ? invitacion.get('branchId') : 'matriz';
+  }
+
+  const socio = await db.collection('member_codes').doc(codigo).get();
+  if (!socio.exists) throw new HttpsError('not-found', 'No encontramos a este cliente. Pídele que abra su QR en HueQuito.');
+  const clienteUid = socio.get('uid');
+  if (clienteUid === uid) throw new HttpsError('permission-denied', 'No puedes darte sellos a ti mismo.');
+  if (await suscripcionVencida(huecaId)) throw new HttpsError('failed-precondition', 'suspendida');
+
+  return db.runTransaction(async (tx) => {
+    const userRef = db.collection('users').doc(clienteUid);
+    const esperaRef = db.collection('stamp_cooldowns').doc(`${huecaId}_${clienteUid}`);
+    const ajustesRef = db.collection('settings').doc('subscription');
+    const [huecaSnap, userSnap, espera, ajustes] = await Promise.all([
+      tx.get(huecaRef), tx.get(userRef), tx.get(esperaRef), tx.get(ajustesRef),
+    ]);
+    if (!huecaSnap.exists || !huecaHabilitada(huecaSnap.data())) {
+      throw new HttpsError('failed-precondition', 'sin-confirmar');
+    }
+    if (!userSnap.exists) throw new HttpsError('not-found', 'No encontramos a este cliente.');
+    const ultimo = espera.exists && espera.get('at') ? espera.get('at').toMillis() : 0;
+    if (Date.now() < ultimo + ESPERA_ENTRE_SELLOS_MS) {
+      const minutos = Math.ceil((ultimo + ESPERA_ENTRE_SELLOS_MS - Date.now()) / 60000);
+      throw new HttpsError('resource-exhausted', `Este cliente ya recibió sellos hace poco. Espera ${minutos} min.`);
+    }
+
+    const hueca = huecaSnap.data();
+    const branchName = nombreSucursal(hueca, branchId);
+    tx.set(esperaRef, { at: FieldValue.serverTimestamp(), huecaId, userId: clienteUid });
+    aplicarSellos(tx, {
+      huecaRef, hueca, ajustes, userRef, userId: clienteUid, sellos, branchId, branchName, via: 'qr_cliente',
+      customerName: primerNombre(userSnap.get('name')), staffUid: uid,
+    });
+    const previos = Number(userSnap.get(new FieldPath('gamification', 'huecaStamps', huecaId))) || 0;
+    return {
+      customerName: primerNombre(userSnap.get('name')),
+      stamps: sellos,
+      huecaStamps: previos + sellos,
+      target: wallet.metaSellos(hueca),
+      branchName,
+    };
+  });
+});
+
+/**
+ * La hueca canjea el premio escaneando el QR del comensal (el de la app o el de su tarjeta
+ * de Google Wallet). Así funciona aunque el comensal no tenga HueQuito instalado.
+ * Todo pasa en una transacción: si no le alcanzan los sellos, no se descuenta nada.
+ */
+exports.canjearPremioCliente = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const huecaId = exigirId(request.data?.huecaId, 'La hueca');
+  const codigo = wallet.leerCodigo(request.data?.code);
+  if (!codigo) throw new HttpsError('invalid-argument', 'Este no es un QR de cliente de HueQuito.');
+
+  const huecaRef = db.collection('huecas').doc(huecaId);
+  const huecaPrevia = await huecaRef.get();
+  if (!huecaPrevia.exists) throw new HttpsError('not-found', 'No se encontró la hueca.');
+  let branchId = 'matriz';
+  if (huecaPrevia.get('ownerId') !== uid) {
+    const correo = String(request.auth.token?.email || '').toLowerCase();
+    const invitacion = correo ? await db.collection('branch_invitations').doc(correo).get() : null;
+    if (!invitacion || !invitacion.exists || invitacion.get('huecaId') !== huecaId) {
+      throw new HttpsError('permission-denied', 'Solo el personal de la hueca puede canjear premios.');
+    }
+    branchId = typeof invitacion.get('branchId') === 'string' && invitacion.get('branchId') ? invitacion.get('branchId') : 'matriz';
+  }
+
+  const socio = await db.collection('member_codes').doc(codigo).get();
+  if (!socio.exists) throw new HttpsError('not-found', 'No encontramos a este cliente. Pídele que abra su QR en HueQuito.');
+  const clienteUid = socio.get('uid');
+  if (clienteUid === uid) throw new HttpsError('permission-denied', 'No puedes canjear tu propio premio.');
+
+  return db.runTransaction(async (tx) => {
+    const userRef = db.collection('users').doc(clienteUid);
+    const [huecaSnap, userSnap] = await Promise.all([tx.get(huecaRef), tx.get(userRef)]);
+    if (!huecaSnap.exists || !huecaHabilitada(huecaSnap.data())) {
+      throw new HttpsError('failed-precondition', 'sin-confirmar');
+    }
+    if (!userSnap.exists) throw new HttpsError('not-found', 'No encontramos a este cliente.');
+
+    const hueca = huecaSnap.data();
+    const requeridos = wallet.metaSellos(hueca);
+    const actuales = Number(userSnap.get(new FieldPath('gamification', 'huecaStamps', huecaId))) || 0;
+    if (!(actuales >= requeridos)) {
+      const faltan = requeridos - actuales;
+      throw new HttpsError('out-of-range',
+        `Todavía no completa su cartilla: tiene ${actuales} de ${requeridos} sellos (le ${faltan === 1 ? 'falta 1' : `faltan ${faltan}`}).`);
+    }
+
+    const restantes = actuales - requeridos;
+    const premio = wallet.textoPremio(hueca);
+    const branchName = nombreSucursal(hueca, branchId);
+    tx.update(userRef,
+      new FieldPath('gamification', 'huecaStamps', huecaId), restantes,
+      new FieldPath('gamification', 'rewardsCount'), FieldValue.increment(1),
+    );
+    tx.update(huecaRef, { 'metrics.rewardsRedeemed': FieldValue.increment(1) });
+    tx.set(huecaRef.collection('redemptions').doc(), {
+      userId: clienteUid,
+      customerName: primerNombre(userSnap.get('name')),
+      rewardText: premio,
+      stampsUsed: requeridos,
+      stampsRemaining: restantes,
+      confirmedBy: uid,
+      branchId,
+      branchName,
+      via: 'qr_cliente',
+      date: FieldValue.serverTimestamp(),
+    });
+    tx.set(userRef.collection('stamp_log').doc(), {
+      huecaId,
+      huecaName: hueca.name || '',
+      stamps: -requeridos,
+      branchName,
+      via: 'canje',
+      reward: premio,
+      date: FieldValue.serverTimestamp(),
+    });
+    return {
+      customerName: primerNombre(userSnap.get('name')),
+      reward: premio,
+      stampsUsed: requeridos,
+      remaining: restantes,
+      target: requeridos,
+    };
+  });
+});
+
+/** Últimos sellos que recibió el comensal, del más nuevo al más viejo. */
+exports.miHistorialSellos = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError('unauthenticated', 'Inicia sesión.');
+  const consulta = await db.collection('users').doc(uid).collection('stamp_log')
+    .orderBy('date', 'desc').limit(50).get();
+  return {
+    items: consulta.docs.map((d) => ({
+      huecaId: d.get('huecaId') || '',
+      huecaName: d.get('huecaName') || '',
+      stamps: Number(d.get('stamps')) || 0,
+      branchName: d.get('branchName') || '',
+      via: d.get('via') || '',
+      reward: d.get('reward') || '',
+      date: d.get('date') ? d.get('date').toMillis() : null,
+    })),
+  };
+});
+
+/** Enlace "Agregar a Google Wallet" con la tarjeta del comensal en una hueca. */
+exports.paseWallet = onCall({ secrets: [WALLET_CUENTA] }, async (request) => {
+  const uid = request.auth?.uid;
+  const user = await exigirPerfil(uid);
+  const huecaId = exigirId(request.data?.huecaId, 'La hueca');
+  const config = configWallet();
+  if (!config) throw new HttpsError('failed-precondition', 'wallet-no-configurado');
+
+  const huecaSnap = await db.collection('huecas').doc(huecaId).get();
+  if (!huecaSnap.exists || !huecaHabilitada(huecaSnap.data())) {
+    throw new HttpsError('not-found', 'Esta hueca no está disponible.');
+  }
+  const hueca = huecaSnap.data();
+  const codigo = await obtenerCodigoSocio(uid);
+  const sellos = Number(user.get(new FieldPath('gamification', 'huecaStamps', huecaId))) || 0;
+
+  const url = wallet.enlaceGuardar({
+    cuenta: config.cuenta,
+    clase: wallet.claseHueca(config.issuerId, huecaId, hueca),
+    objeto: wallet.objetoUsuario({
+      issuerId: config.issuerId, uid, huecaId, hueca, codigo, nombre: user.get('name'), sellos,
+    }),
+    origenes: [APP_URL],
+  });
+  // Para saber a qué tarjetas mandarles los sellos nuevos
+  await db.collection('member_cards').doc(uid).set(
+    { walletHuecas: { [huecaId]: true } }, { merge: true },
+  );
+  return { url };
+});
+
+/** Cuando cambian los sellos de un usuario, se actualizan sus tarjetas del Wallet. */
+exports.actualizarTarjetasWallet = onDocumentUpdated(
+  { document: 'users/{uid}', secrets: [WALLET_CUENTA] },
+  async (event) => {
+    const antes = event.data?.before.get('gamification.huecaStamps') || {};
+    const despues = event.data?.after.get('gamification.huecaStamps') || {};
+    const cambiadas = [...new Set([...Object.keys(antes), ...Object.keys(despues)])]
+      .filter((id) => Number(antes[id] || 0) !== Number(despues[id] || 0));
+    if (cambiadas.length === 0) return;
+
+    const uid = event.params.uid;
+    const tarjetaRef = db.collection('member_cards').doc(uid);
+    const tarjeta = await tarjetaRef.get();
+    const conWallet = cambiadas.filter((id) => tarjeta.get(new FieldPath('walletHuecas', id)) === true);
+    if (conWallet.length === 0) return;
+    const config = configWallet();
+    if (!config) return;
+
+    try {
+      const token = await wallet.tokenAcceso(config.cuenta);
+      for (const huecaId of conWallet) {
+        const hueca = (await db.collection('huecas').doc(huecaId).get()).data() || {};
+        const sellos = Number(despues[huecaId] || 0);
+        const guardada = await wallet.actualizarSellos({
+          token,
+          objetoId: wallet.idObjeto(config.issuerId, uid, huecaId),
+          sellos,
+          meta: wallet.metaSellos(hueca),
+          sumados: sellos - Number(antes[huecaId] || 0),
+          nombreHueca: String(hueca.name || 'tu hueca'),
+        });
+        // Pidió el enlace pero nunca guardó la tarjeta: se deja de intentar
+        if (!guardada) await tarjetaRef.update(new FieldPath('walletHuecas', huecaId), FieldValue.delete());
+      }
+    } catch (err) {
+      logger.warn(`Tarjetas Wallet de ${uid}: no se pudieron actualizar`, String(err && err.message || err));
+    }
+  },
+);
+
+/** Si el comensal borra su cuenta, se van también su historial y su código QR. */
+exports.limpiarCuentaBorrada = onDocumentDeleted('users/{uid}', async (event) => {
+  const uid = event.params.uid;
+  const userRef = db.collection('users').doc(uid);
+  await db.recursiveDelete(userRef.collection('stamp_log'));
+  const tarjetaRef = db.collection('member_cards').doc(uid);
+  const tarjeta = await tarjetaRef.get();
+  const codigo = tarjeta.exists ? tarjeta.get('code') : null;
+  if (codigo) await db.collection('member_codes').doc(codigo).delete();
+  await tarjetaRef.delete();
 });

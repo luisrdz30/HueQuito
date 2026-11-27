@@ -6,9 +6,14 @@ import 'package:hue_quito/theme/theme.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:hue_quito/providers/data_provider.dart';
+import 'package:hue_quito/models/data_consent.dart';
+import 'package:hue_quito/widgets/data_consent_box.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
-  const RegisterScreen({super.key});
+  /// Ruta a la que vuelve después de crear la cuenta.
+  final String? next;
+
+  const RegisterScreen({super.key, this.next});
 
   @override
   ConsumerState<RegisterScreen> createState() => _RegisterScreenState();
@@ -22,6 +27,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
+  bool _privacyAccepted = false;
   String? _errorMessage;
 
   void _registerWithEmail() async {
@@ -42,6 +48,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     
     if (password.length < 8) {
       setState(() => _errorMessage = 'La contraseña debe tener al menos 8 caracteres');
+      return;
+    }
+
+    if (!_privacyAccepted) {
+      setState(() => _errorMessage = 'Para crear tu cuenta, autoriza el uso de tus datos (casilla de abajo).');
       return;
     }
 
@@ -79,6 +90,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         'favoriteHuecas': [],
         'subscribedHuecas': [],
         'createdAt': FieldValue.serverTimestamp(),
+        // Constancia de la autorización de datos (LOPDP, art. 8)
+        'privacyConsent': accountConsentRecord(isEn: false, acceptedAt: FieldValue.serverTimestamp()),
       });
 
       final userRepo = ref.read(userRepositoryProvider);
@@ -106,7 +119,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         if (isBranchManager) {
           context.go('/business/dashboard');
         } else {
-          context.go('/home');
+          final next = widget.next;
+          context.go(next != null && next.startsWith('/') ? next : '/home');
         }
       }
     } on FirebaseAuthException catch (e) {
@@ -220,7 +234,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(9999)),
                 ),
               ),
-              SizedBox(height: 32),
+              SizedBox(height: 20),
+              DataConsentBox(
+                value: _privacyAccepted,
+                isEn: false,
+                onChanged: (v) => setState(() => _privacyAccepted = v),
+                text: accountConsentText(isEn: false),
+                details: accountConsentDetails(isEn: false),
+              ),
+              SizedBox(height: 24),
 
               _isLoading
                   ? CircularProgressIndicator()

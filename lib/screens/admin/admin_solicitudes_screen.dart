@@ -227,6 +227,8 @@ class _AdminSolicitudesScreenState extends ConsumerState<AdminSolicitudesScreen>
                               'code': 'STICKER_${DateTime.now().millisecondsSinceEpoch}',
                               'name': 'Cromo ${req.huecaName}',
                             },
+                            // Entra al álbum de cromos por zona cuando el dueño autoriza el premio de zona
+                            'zoneRewardConsent': {'accepted': false},
                             'menuItems': [],
                             'metrics': {
                               'viewCount': 0,

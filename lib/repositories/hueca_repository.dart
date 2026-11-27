@@ -84,6 +84,9 @@ class Hueca {
   final List<HuecaBranch> branches;
   final Map<String, dynamic> subscription;
 
+  /// Autorización del dueño para el premio de zona del álbum de cromos (ver [joinsZoneAlbum]).
+  final Map<String, dynamic> zoneRewardConsent;
+
   // Etiquetas para el quiz y las recomendaciones (todas opcionales)
   /// Qué tanto encaja con cada perfil gastronómico, de 0 a 1.
   final Map<String, double> perfil;
@@ -127,6 +130,7 @@ class Hueca {
     required this.metrics,
     this.branches = const [],
     this.subscription = const {},
+    this.zoneRewardConsent = const {},
     this.perfil = const {},
     this.picante,
     this.ambiente,
@@ -153,6 +157,14 @@ class Hueca {
     if (v is String && v.isNotEmpty) return [v];
     return const [];
   }
+
+  /// Si la hueca sale en el álbum de cromos por zona. Las huecas nuevas nacen con
+  /// `zoneRewardConsent.accepted = false` y entran cuando el dueño autoriza el premio de zona;
+  /// las que ya existían antes de esta autorización no tienen el campo y siguen participando.
+  bool get joinsZoneAlbum => zoneRewardConsent['accepted'] != false;
+
+  /// El dueño marcó la autorización (las huecas antiguas no la tienen guardada).
+  bool get zoneRewardConsentSigned => zoneRewardConsent['accepted'] == true;
 
   List<HuecaBranch> get allBranches {
     if (branches.isNotEmpty) return branches;
@@ -527,6 +539,9 @@ class Hueca {
       subscription: data['subscription'] is Map
           ? Map<String, dynamic>.from(data['subscription'])
           : {},
+      zoneRewardConsent: data['zoneRewardConsent'] is Map
+          ? Map<String, dynamic>.from(data['zoneRewardConsent'])
+          : const {},
       perfil: _readPerfil(data['perfil']),
       picante: _readInt(data['picante']),
       ambiente: (data['ambiente']?.toString().isNotEmpty ?? false) ? data['ambiente'].toString() : null,

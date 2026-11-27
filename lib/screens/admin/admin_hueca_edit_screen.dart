@@ -1218,6 +1218,8 @@ class _AdminHuecaEditScreenState extends ConsumerState<AdminHuecaEditScreen> {
             'code': 'STICKER_${DateTime.now().millisecondsSinceEpoch}',
             'name': 'Cromo Tradicional',
           },
+          // Entra al álbum de cromos por zona cuando el dueño autoriza el premio de zona
+          'zoneRewardConsent': {'accepted': false},
           'menuItems': [],
           'metrics': {
             'viewCount': 0,

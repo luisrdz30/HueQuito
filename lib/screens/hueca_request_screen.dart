@@ -10,6 +10,8 @@ import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/providers/settings_provider.dart';
 import 'package:hue_quito/utils/image_picker_helper.dart';
 import 'package:hue_quito/utils/back_navigation.dart';
+import 'package:hue_quito/models/data_consent.dart';
+import 'package:hue_quito/widgets/data_consent_box.dart';
 
 class HuecaRequestScreen extends ConsumerStatefulWidget {
   const HuecaRequestScreen({super.key});
@@ -32,6 +34,7 @@ class _HuecaRequestScreenState extends ConsumerState<HuecaRequestScreen> {
   String _selectedSector = 'Centro';
   XFile? _selectedImage;
   bool _isSubmitting = false;
+  bool _dataConsent = false;
 
   final List<String> _sectors = List.of(quitoZoneIds);
 
@@ -100,7 +103,19 @@ class _HuecaRequestScreenState extends ConsumerState<HuecaRequestScreen> {
     final lang = ref.read(settingsProvider).language;
     final isEn = lang == 'en';
 
-    if (!_formKey.currentState!.validate()) {
+    final formOk = _formKey.currentState!.validate();
+    if (formOk && !_dataConsent) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isEn
+              ? 'To send the request, authorize the use of your data (last section).'
+              : 'Para enviar la solicitud, autoriza el uso de tus datos (última sección).'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    if (!formOk) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(isEn ? 'Please complete all required fields (*)' : 'Por favor completa todos los campos obligatorios (*)'),
@@ -134,6 +149,7 @@ class _HuecaRequestScreenState extends ConsumerState<HuecaRequestScreen> {
             ownerEmail: _ownerEmailController.text.trim(),
             photoUrl: photoUrl,
             requestedBy: userId,
+            dataConsentText: dataConsentText(isEn: isEn),
           );
 
       // Pide permiso de notificaciones para avisarle cuando aprueben su hueca
@@ -625,6 +641,17 @@ class _HuecaRequestScreenState extends ConsumerState<HuecaRequestScreen> {
                     style: TextStyle(color: Colors.grey.shade500, fontSize: 11),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 28),
+
+              // Sección 5: Autorización de datos personales (LOPDP, arts. 8 y 12)
+              _buildSectionTitle(isEn ? '5. Personal Data Authorization' : '5. Autorización de datos personales', Icons.verified_user_outlined),
+              const SizedBox(height: 10),
+              DataConsentBox(
+                value: _dataConsent,
+                isEn: isEn,
+                onChanged: (v) => setState(() => _dataConsent = v),
               ),
 
               const SizedBox(height: 28),

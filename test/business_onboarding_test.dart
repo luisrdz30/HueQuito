@@ -92,7 +92,7 @@ void main() {
     // Navegar al Slide 3 (Mi QR)
     await tester.tap(find.text('Siguiente'));
     await tester.pumpAndSettle();
-    expect(find.text('Acá entregas sellos y puntos con QR'), findsOneWidget);
+    expect(find.text('Aquí entregas sellos y puntos con QR'), findsOneWidget);
     expect(find.text('Ver Mi QR'), findsOneWidget);
 
     // Navegar al Slide 4 (Plan gratuito y suscripción)

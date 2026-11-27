@@ -302,7 +302,7 @@ class _BusinessOnboardingDialogState extends State<BusinessOnboardingDialog> {
           const SizedBox(height: 14),
           _buildFeatureCheckItem(Icons.store, 'Pestaña Perfil: Horarios, fotos reales y sticker secreto imprimible'),
           _buildFeatureCheckItem(Icons.restaurant_menu, 'Pestaña Menú: Digitalización asistida por IA'),
-          _buildFeatureCheckItem(Icons.qr_code, 'Pestaña Mi QR: Otorga puntos y sellos con QR dinámico antifraude'),
+          _buildFeatureCheckItem(Icons.qr_code, 'Pestaña Mi QR: escanea el QR del cliente o muéstrale tu QR para darle sellos'),
           _buildFeatureCheckItem(Icons.card_membership, 'Plan Gratuito: Tus primeros ${widget.settings.freeTierMaxStamps} sellos entregados son 100% gratis'),
           _buildFeatureCheckItem(Icons.campaign, 'Pestaña Avisos: Envía promociones a tus clientes'),
           _buildFeatureCheckItem(Icons.bar_chart, 'Pestaña Dashboard: Vistas y favoritos en tiempo real'),
@@ -477,8 +477,8 @@ class _BusinessOnboardingDialogState extends State<BusinessOnboardingDialog> {
       stepNumber: '3',
       tabName: 'Mi QR',
       tabIcon: Icons.qr_code,
-      title: 'Acá entregas sellos y puntos con QR',
-      subtitle: 'Elige los sellos a dar con un QR dinámico que se regenera',
+      title: 'Aquí entregas sellos y puntos con QR',
+      subtitle: 'Escanea el QR del cliente (app o Google Wallet) o muéstrale tu QR dinámico',
       mockupWidget: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

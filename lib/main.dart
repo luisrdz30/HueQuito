@@ -21,6 +21,7 @@ import 'package:hue_quito/models/notification_model.dart';
 import 'package:hue_quito/repositories/user_repository.dart';
 
 import 'package:hue_quito/utils/image_picker_helper.dart';
+import 'package:hue_quito/widgets/privacy_consent_gate.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -122,7 +123,7 @@ class HueQuitoApp extends ConsumerWidget {
                 textScaler: TextScaler.linear(textScaleFactor),
                 highContrast: settings.isHighContrast,
               ),
-              child: child!,
+              child: PrivacyConsentGate(child: child!),
             ),
           ),
         );

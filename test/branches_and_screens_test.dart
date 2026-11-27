@@ -458,7 +458,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.text('Generador Dinámico'), findsOneWidget);
+      expect(find.text('Dar sellos: escanear QR del cliente'), findsOneWidget);
+      expect(find.text('Canjear premio'), findsOneWidget);
+      expect(find.text('QR de Wallet'), findsOneWidget);
       expect(find.text('Sucursal Sur'), findsOneWidget);
     });
 

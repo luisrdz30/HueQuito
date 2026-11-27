@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:hue_quito/utils/image_picker_helper.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:hue_quito/models/data_consent.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 class HuecaRequest {
@@ -128,6 +129,7 @@ class HuecaRequestRepository {
     required String ownerEmail,
     String? photoUrl,
     required String requestedBy,
+    required String dataConsentText,
   }) async {
     final docRef = await _requestsCol.add({
       'huecaName': huecaName.trim(),
@@ -147,6 +149,13 @@ class HuecaRequestRepository {
       'rejectionReason': null,
       'adminNotes': null,
       'createdHuecaId': null,
+      // Constancia del consentimiento (LOPDP, art. 8): qué texto aceptó y cuándo
+      'dataConsent': {
+        'accepted': true,
+        'version': dataConsentVersion,
+        'text': dataConsentText,
+        'acceptedAt': FieldValue.serverTimestamp(),
+      },
     });
     return docRef.id;
   }

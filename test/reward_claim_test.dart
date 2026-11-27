@@ -34,8 +34,8 @@ void main() {
       expect(claim(status: RewardClaim.cancelled).canBeConfirmed, isFalse);
     });
 
-    test('El premio por completar una zona son 4 sellos', () {
-      expect(UserRepository.zonePrizeStamps, 4);
+    test('El premio por completar una zona son 5 sellos', () {
+      expect(UserRepository.zonePrizeStamps, 5);
     });
   });
 }

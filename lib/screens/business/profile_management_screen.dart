@@ -18,6 +18,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:hue_quito/screens/business/location_picker_screen.dart';
 import 'package:hue_quito/services/geocoding_service.dart';
 import 'package:hue_quito/widgets/delete_hueca_dialog.dart';
+import 'package:hue_quito/widgets/zone_reward_consent_card.dart';
 
 class BusinessProfileScreen extends ConsumerStatefulWidget {
   const BusinessProfileScreen({super.key});
@@ -1935,6 +1936,11 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                     },
                   ),
                   SizedBox(height: 24),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: ZoneRewardConsentCard(hueca: hueca, isOwner: isOwner),
+                  ),
+                  SizedBox(height: 16),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -1980,7 +1986,7 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                         ),
                         icon: const Icon(Icons.qr_code, size: 18),
                         label: const Text('Ver QR', style: TextStyle(fontWeight: FontWeight.bold)),
-                        onPressed: () => Navigator.push(
+                        onPressed: !hueca.joinsZoneAlbum ? null : () => Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => QrSecretStickerScreen(
@@ -1997,84 +2003,95 @@ class _BusinessProfileScreenState extends ConsumerState<BusinessProfileScreen> {
                     ],
                   ),
                   SizedBox(height: 16),
-                  _buildProfileOption(
-                    icon: Icons.star,
-                    title: isBranchManager
-                        ? 'Nombre del Sticker ($currentBranchName)'
-                        : 'Nombre del Sticker',
-                    subtitle: stickerName,
-                    onTap: () => _showEditFieldDialog(
-                      context: context,
-                      hueca: hueca,
-                      title: isBranchManager
-                          ? 'Nombre del Sticker ($currentBranchName)'
-                          : 'Nombre del Sticker',
-                      fieldKey: 'secretSticker.name',
-                      currentValue: stickerName,
-                      targetBranch: currentBranch,
-                    ),
-                  ),
-                  _buildProfileOption(
-                    icon: Icons.image,
-                    title: isBranchManager
-                        ? 'Imagen del Sticker ($currentBranchName)'
-                        : 'Imagen del Sticker (URL)',
-                    subtitle: stickerImage.isEmpty
-                        ? (isBranchManager ? 'Subir imagen para esta sucursal' : 'Subir imagen')
-                        : 'Toca para cambiar o previsualizar',
-                    imageUrl: stickerImage.isNotEmpty ? stickerImage : null,
-                    onTap: () {
-                      if (stickerImage.isNotEmpty) {
-                        showModalBottomSheet(
+                  // Sin la autorización del premio de zona, el sticker secreto queda desactivado
+                  IgnorePointer(
+                    ignoring: !hueca.joinsZoneAlbum,
+                    child: Opacity(
+                      opacity: hueca.joinsZoneAlbum ? 1 : 0.45,
+                      child: Column(
+                        children: [
+                      _buildProfileOption(
+                        icon: Icons.star,
+                        title: isBranchManager
+                            ? 'Nombre del Sticker ($currentBranchName)'
+                            : 'Nombre del Sticker',
+                        subtitle: stickerName,
+                        onTap: () => _showEditFieldDialog(
                           context: context,
-                          shape: const RoundedRectangleBorder(
-                            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                          ),
-                          builder: (bCtx) => SafeArea(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  ListTile(
-                                    leading: const Icon(Icons.visibility, color: Colors.blue),
-                                    title: const Text('Previsualizar imagen'),
-                                    onTap: () {
-                                      Navigator.pop(bCtx);
-                                      _showImagePreviewDialog(
-                                        context,
-                                        stickerImage,
-                                        'Sticker: $stickerName',
-                                      );
-                                    },
-                                  ),
-                                  ListTile(
-                                    leading: Icon(Icons.photo_library, color: AppTheme.primary),
-                                    title: const Text('Cambiar imagen'),
-                                    onTap: () {
-                                      Navigator.pop(bCtx);
-                                      _pickAndUploadImage(
-                                        context,
-                                        hueca,
-                                        'secretSticker.image',
-                                        targetBranch: currentBranch,
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      } else {
-                        _pickAndUploadImage(
-                          context,
-                          hueca,
-                          'secretSticker.image',
+                          hueca: hueca,
+                          title: isBranchManager
+                              ? 'Nombre del Sticker ($currentBranchName)'
+                              : 'Nombre del Sticker',
+                          fieldKey: 'secretSticker.name',
+                          currentValue: stickerName,
                           targetBranch: currentBranch,
-                        );
-                      }
-                    },
+                        ),
+                      ),
+                      _buildProfileOption(
+                        icon: Icons.image,
+                        title: isBranchManager
+                            ? 'Imagen del Sticker ($currentBranchName)'
+                            : 'Imagen del Sticker (URL)',
+                        subtitle: stickerImage.isEmpty
+                            ? (isBranchManager ? 'Subir imagen para esta sucursal' : 'Subir imagen')
+                            : 'Toca para cambiar o previsualizar',
+                        imageUrl: stickerImage.isNotEmpty ? stickerImage : null,
+                        onTap: () {
+                          if (stickerImage.isNotEmpty) {
+                            showModalBottomSheet(
+                              context: context,
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                              ),
+                              builder: (bCtx) => SafeArea(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 16),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ListTile(
+                                        leading: const Icon(Icons.visibility, color: Colors.blue),
+                                        title: const Text('Previsualizar imagen'),
+                                        onTap: () {
+                                          Navigator.pop(bCtx);
+                                          _showImagePreviewDialog(
+                                            context,
+                                            stickerImage,
+                                            'Sticker: $stickerName',
+                                          );
+                                        },
+                                      ),
+                                      ListTile(
+                                        leading: Icon(Icons.photo_library, color: AppTheme.primary),
+                                        title: const Text('Cambiar imagen'),
+                                        onTap: () {
+                                          Navigator.pop(bCtx);
+                                          _pickAndUploadImage(
+                                            context,
+                                            hueca,
+                                            'secretSticker.image',
+                                            targetBranch: currentBranch,
+                                          );
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          } else {
+                            _pickAndUploadImage(
+                              context,
+                              hueca,
+                              'secretSticker.image',
+                              targetBranch: currentBranch,
+                            );
+                          }
+                        },
+                      ),
+                        ],
+                      ),
+                    ),
                   ),
                   if (isOwner) ...[
                     const SizedBox(height: 24),

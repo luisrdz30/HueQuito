@@ -11,9 +11,16 @@ import 'package:hue_quito/theme/theme.dart';
 import 'package:hue_quito/providers/data_provider.dart';
 import 'package:hue_quito/screens/reward_qr_screen.dart';
 import 'package:hue_quito/utils/auth_utils.dart';
+import 'package:hue_quito/widgets/wallet_button.dart';
 
 class AlbumScreen extends ConsumerStatefulWidget {
-  const AlbumScreen({super.key});
+  /// Hueca que se abre y se muestra al entrar (desde el historial de Mi QR).
+  final String? focusHuecaId;
+
+  /// Cambia en cada toque del historial, para volver a enfocar aunque sea la misma hueca.
+  final String? focusNonce;
+
+  const AlbumScreen({super.key, this.focusHuecaId, this.focusNonce});
 
   @override
   ConsumerState<AlbumScreen> createState() => _AlbumScreenState();
@@ -23,10 +30,50 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
   int _selectedTab = 0; // 0 for Huecas, 1 for Sectores
   Map<String, dynamic>? _guestGamification;
   final Set<String> _expandedHuecaIds = {};
+  final Map<String, GlobalKey> _cardKeys = {};
+  String? _pendingScrollId;
+  String? _highlightId;
+
+  GlobalKey _cardKey(String huecaId) => _cardKeys.putIfAbsent(huecaId, () => GlobalKey());
+
+  /// Abre la tarjeta de esa hueca, la trae a la vista y la resalta unos segundos.
+  void _focusHueca(String huecaId, {bool rebuild = true}) {
+    void apply() {
+      _selectedTab = 0;
+      _expandedHuecaIds.add(huecaId);
+      _pendingScrollId = huecaId;
+      _highlightId = huecaId;
+    }
+
+    rebuild ? setState(apply) : apply();
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted && _highlightId == huecaId) setState(() => _highlightId = null);
+    });
+  }
+
+  void _scrollToPending() {
+    final id = _pendingScrollId;
+    final target = id == null ? null : _cardKeys[id]?.currentContext;
+    if (target == null) return;
+    _pendingScrollId = null;
+    Scrollable.ensureVisible(target, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic, alignment: 0.05);
+  }
+
+  @override
+  void didUpdateWidget(covariant AlbumScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final id = widget.focusHuecaId;
+    if (id != null && id.isNotEmpty &&
+        (id != oldWidget.focusHuecaId || widget.focusNonce != oldWidget.focusNonce)) {
+      _focusHueca(id);
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    final focus = widget.focusHuecaId;
+    if (focus != null && focus.isNotEmpty) _focusHueca(focus, rebuild: false);
     _loadGuestGamification();
     // Auto-sincronizar datos frescos del usuario al abrir el álbum
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -159,7 +206,13 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                     CircleAvatar(
                       radius: 30,
                       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                      backgroundImage: NetworkImage(displayUser.profilePicUrl),
+                      // Sin foto de perfil se muestra un ícono en vez de una imagen rota
+                      backgroundImage: displayUser.profilePicUrl.trim().isNotEmpty
+                          ? NetworkImage(displayUser.profilePicUrl)
+                          : null,
+                      child: displayUser.profilePicUrl.trim().isEmpty
+                          ? const Icon(Icons.person, color: AppTheme.primary, size: 30)
+                          : null,
                     ),
                     SizedBox(width: 16),
                     Expanded(
@@ -347,12 +400,30 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
           );
         }
 
-        return ListView.builder(
+        if (_pendingScrollId != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _scrollToPending();
+          });
+        }
+
+        // Todas las tarjetas se construyen para poder llevar a cualquiera desde el historial
+        return SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(left: 16, right: 16, bottom: 80),
-          itemCount: activeHuecas.length,
-          itemBuilder: (context, index) {
-            final hueca = activeHuecas[index];
+          child: Column(
+            children: [
+              for (final hueca in activeHuecas) _huecaItem(hueca, userStampsMap, user, isGuest, lang),
+            ],
+          ),
+        );
+      },
+      loading: () => Center(child: CircularProgressIndicator()),
+      error: (e, s) => Center(child: Text(lang == 'es' ? 'Error cargando cartillas' : 'Error loading cards')),
+    );
+  }
+
+  Widget _huecaItem(Hueca hueca, Map<String, dynamic>? userStampsMap, UserModel user, bool isGuest, String lang) {
+    {
             final currentStamps = _getUserStampsForHueca(userStampsMap, hueca.id);
             int targetStamps = hueca.loyaltyCard['maxStamps'] ?? hueca.loyaltyCard['targetStamps'] ?? 5;
             String reward = '';
@@ -372,6 +443,8 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
             final bool isExpanded = _expandedHuecaIds.contains(hueca.id);
 
             return _buildHuecaCard(
+              key: _cardKey(hueca.id),
+              highlighted: _highlightId == hueca.id,
               lang: lang,
               hueca: hueca,
               user: user,
@@ -393,15 +466,12 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                 });
               },
             );
-          },
-        );
-      },
-      loading: () => Center(child: CircularProgressIndicator()),
-      error: (e, s) => Center(child: Text(lang == 'es' ? 'Error cargando cartillas' : 'Error loading cards')),
-    );
+    }
   }
 
   Widget _buildHuecaCard({
+    Key? key,
+    bool highlighted = false,
     required String lang,
     required Hueca hueca,
     required UserModel user,
@@ -427,7 +497,9 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
 
     final double progressRatio = targetStamps > 0 ? (currentStamps / targetStamps).clamp(0.0, 1.0) : 0.0;
 
-    return Container(
+    return AnimatedContainer(
+      key: key,
+      duration: const Duration(milliseconds: 300),
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: Theme.of(context).cardColor,
@@ -440,12 +512,14 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
           ),
         ],
         border: Border.all(
-          color: isCompleted
+          color: highlighted
+              ? AppTheme.primary
+              : isCompleted
               ? AppTheme.accentGreen.withValues(alpha: 0.5)
               : (isExpanded
                   ? AppTheme.primary.withValues(alpha: 0.35)
                   : (isDark ? Colors.white12 : Colors.grey.shade200)),
-          width: isCompleted || isExpanded ? 1.5 : 1.0,
+          width: highlighted ? 2.5 : (isCompleted || isExpanded ? 1.5 : 1.0),
         ),
       ),
       child: Material(
@@ -767,6 +841,12 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                       ),
                     ),
                   ],
+
+                  // La misma tarjeta, guardada en Google Wallet
+                  if (!isGuest && WalletButton.available) ...[
+                    const SizedBox(height: 12),
+                    Center(child: WalletButton(huecaId: hueca.id, isEn: lang == 'en')),
+                  ],
                 ],
               ],
             ),
@@ -1017,10 +1097,11 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
           return Center(child: Text(lang == 'es' ? 'No hay huecas disponibles' : 'No huecas available'));
         }
 
-        // Agrupar las huecas por sector (solo huecas confirmadas por admin y activas)
+        // Agrupar las huecas por sector: confirmadas por el admin, activas y con el premio de
+        // zona autorizado por el dueño (las demás salen en la app, pero no en el álbum)
         final Map<String, List<Hueca>> sectorsMap = {};
         for (final h in huecas) {
-          if (!h.isSectorConfirmed || !h.isActive) continue;
+          if (!h.isSectorConfirmed || !h.isActive || !h.joinsZoneAlbum) continue;
           final sectorName = normalizeQuitoZone(h.sector) ?? normalizeQuitoZone(h.address) ?? 'Centro';
           sectorsMap.putIfAbsent(sectorName, () => []).add(h);
         }

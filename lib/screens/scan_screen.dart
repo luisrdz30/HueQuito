@@ -10,6 +10,8 @@ import 'package:hue_quito/repositories/hueca_repository.dart';
 import 'package:hue_quito/repositories/subscription_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hue_quito/services/loyalty_service.dart';
+import 'package:hue_quito/widgets/member_qr_view.dart';
+import 'package:hue_quito/widgets/camera_error_view.dart';
 
 class ScanScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic>? initialScannedDataForTesting;
@@ -25,6 +27,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   bool _isProcessing = false;
   String? _lastScannedCode;
   DateTime? _cooldownUntil;
+  /// "Mi QR" (la hueca escanea al comensal) o la cámara (el comensal escanea a la hueca)
+  late bool _showMyQr;
 
   void _onDetect(BarcodeCapture capture) {
     if (_isProcessing || _scannedData != null) return;
@@ -158,6 +162,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final hueca = (ref.read(huecasProvider).value ?? []).where((h) => h.id == huecaId).firstOrNull;
     // Sin la lista de huecas (p. ej. sin conexión) no se puede verificar: no se bloquea
     if (hueca == null) return (ref.read(huecasProvider).value ?? []).isEmpty;
+    // Una hueca que no autorizó el premio de zona no está en el álbum: su cromo no cuenta
+    if (!hueca.joinsZoneAlbum) return false;
 
     final branchId = data['branch_id']?.toString().trim() ?? 'matriz';
     final branch = hueca.branches.where((b) => b.id == branchId).firstOrNull;
@@ -522,6 +528,68 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     super.initState();
     _isProcessing = false;
     _scannedData = widget.initialScannedDataForTesting;
+    _showMyQr = widget.initialScannedDataForTesting == null;
+  }
+
+  /// Selector de arriba: "Mi QR" o "Escanear". La cámara solo se prende en "Escanear".
+  Widget _modeToggle(bool isEn, {required bool overCamera}) {
+    Widget option(String label, IconData icon, bool selected, VoidCallback onTap, Key key) {
+      return Expanded(
+        child: GestureDetector(
+          key: key,
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: selected ? AppTheme.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: selected ? Colors.white : (overCamera ? Colors.white70 : AppTheme.textMedium)),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: selected ? Colors.white : (overCamera ? Colors.white70 : AppTheme.textMedium),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: overCamera ? Colors.black54 : AppTheme.chulpiCream,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Row(
+        children: [
+          option(isEn ? 'My QR' : 'Mi QR', Icons.qr_code_2, _showMyQr,
+              () => setState(() => _showMyQr = true), const Key('scan_mode_my_qr')),
+          option(isEn ? 'Scan' : 'Escanear', Icons.qr_code_scanner, !_showMyQr,
+              () => setState(() => _showMyQr = false), const Key('scan_mode_scan')),
+        ],
+      ),
+    );
+  }
+
+  /// Después de dar el permiso, vuelve a pedir la cámara.
+  Future<void> _retryCamera() async {
+    try {
+      await _controller.stop();
+      await _controller.start();
+    } catch (_) {
+      // El error queda en el estado del controlador y se vuelve a mostrar el aviso
+    }
   }
 
   @override
@@ -535,6 +603,22 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     final lang = ref.watch(settingsProvider).language;
     final isEn = lang == 'en';
 
+    if (_showMyQr) {
+      return Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                child: _modeToggle(isEn, overCamera: false),
+              ),
+              Expanded(child: MemberQrView(onScanInstead: () => setState(() => _showMyQr = false))),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
@@ -544,12 +628,24 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             child: MobileScanner(
               controller: _controller,
               onDetect: _onDetect,
+              errorBuilder: (context, error) => CameraErrorView(
+                error: error,
+                isEn: isEn,
+                onRetry: _retryCamera,
+                alternativeLabel: isEn ? 'Show my QR instead' : 'Mejor muestra tu QR',
+                alternativeIcon: Icons.qr_code_2,
+                onAlternative: () => setState(() => _showMyQr = true),
+              ),
             ),
           ),
           
-          // Scrims
+          // Scrims (no van sobre el aviso de cámara sin abrir)
           Positioned.fill(
-            child: Container(
+            child: IgnorePointer(
+              child: ValueListenableBuilder<MobileScannerState>(
+                valueListenable: _controller,
+                builder: (context, camera, child) => camera.error != null ? const SizedBox.shrink() : child!,
+                child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
@@ -562,28 +658,18 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 ),
               ),
             ),
+              ),
+            ),
           ),
-          
+
           // Header controls
           Positioned(
             top: 50, left: 16, right: 16,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(20)),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.qr_code_scanner, color: AppTheme.primary, size: 18),
-                      const SizedBox(width: 8),
-                      Text(
-                        isEn ? 'Point at the stall QR' : 'Apunta al QR del puesto',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
+                Expanded(child: _modeToggle(isEn, overCamera: true)),
+                const SizedBox(width: 12),
                 Row(
                   children: [
                     GestureDetector(
@@ -609,6 +695,28 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
             ),
           ),
           
+          // Guía de escaneo: se oculta si la cámara no abrió
+          if (_scannedData == null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<MobileScannerState>(
+                  valueListenable: _controller,
+                  builder: (context, camera, _) => camera.error != null
+                      ? const SizedBox.shrink()
+                      : Stack(children: [
+          if (_scannedData == null)
+            Align(
+              alignment: const Alignment(0, 0.62),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                child: Text(
+                  isEn ? 'Point at the stall QR' : 'Apunta al QR del puesto',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ),
+
           // Viewfinder reticle (only when not scanned)
           if (_scannedData == null)
             Center(
@@ -651,9 +759,11 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
                 ),
               ),
             ),
-            
+                        ]),
+                ),
+              ),
+            ),
 
-          
           // Detection Result Sheet
           if (_scannedData != null) ...[
             // Fondo oscuro interactivo: al tocar fuera de la tarjeta, se cierra la ventana

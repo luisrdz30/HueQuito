@@ -126,6 +126,44 @@ class _BusinessQrScreenState extends ConsumerState<BusinessQrScreen> {
     }
   }
 
+  /// Botón secundario del encabezado de Mi QR.
+  Widget _headerAction({required Key key, required IconData icon, required String label, required VoidCallback onTap}) {
+    return SizedBox(
+      height: 46,
+      child: OutlinedButton.icon(
+        key: key,
+        onPressed: onTap,
+        icon: Icon(icon, size: 19),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Colors.white,
+          side: const BorderSide(color: Colors.white70),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+      ),
+    );
+  }
+
+  /// Nombre del cliente en el historial (los registros viejos no lo guardaban).
+  static String _historyCustomer(Map<String, dynamic> data, bool isGuest) {
+    final name = data['customerName']?.toString().trim() ?? '';
+    if (name.isNotEmpty) return name;
+    return isGuest ? 'Cliente sin cuenta' : 'Cliente registrado';
+  }
+
+  /// Sucursal y cómo se entregaron los sellos.
+  static String _historyDetails(Map<String, dynamic> data) {
+    final branch = data['branchName']?.toString() ?? 'Matriz Principal';
+    final how = switch (data['via']) {
+      'qr_cliente' => 'Escaneaste su QR',
+      'qr_hueca' => 'Escaneó tu QR',
+      _ => '',
+    };
+    return how.isEmpty ? branch : '$branch · $how';
+  }
+
   /// Sellos entregados hoy (subcolección stamp_history). El encargado solo ve los de su sucursal.
   void _showHistoryModal(BuildContext context) {
     final hueca = ref.read(myHuecaProvider).value;
@@ -191,8 +229,8 @@ class _BusinessQrScreenState extends ConsumerState<BusinessQrScreen> {
                                 child: Text('+$stamps',
                                     style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.bold)),
                               ),
-                              title: Text(isGuest ? 'Cliente invitado' : 'Cliente registrado'),
-                              subtitle: Text(data['branchName']?.toString() ?? 'Matriz Principal'),
+                              title: Text(_historyCustomer(data, isGuest)),
+                              subtitle: Text(_historyDetails(data)),
                               trailing: Text(time, style: const TextStyle(fontWeight: FontWeight.w600)),
                             );
                           },
@@ -372,17 +410,49 @@ class _BusinessQrScreenState extends ConsumerState<BusinessQrScreen> {
                           ],
                         ),
                       ),
-                      const Text(
-                        'Generador Dinámico',
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      // Lo principal: la hueca escanea el QR del cliente (app o Google Wallet)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                        child: ElevatedButton.icon(
+                          key: const Key('scan_customer_button'),
+                          onPressed: () => context.push('/business/stamp-customer', extra: _stampCount),
+                          icon: const Icon(Icons.qr_code_scanner, size: 24),
+                          label: const Text('Dar sellos: escanear QR del cliente',
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppTheme.primary,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _headerAction(
+                              key: const Key('redeem_reward_button'),
+                              icon: Icons.card_giftcard,
+                              label: 'Canjear premio',
+                              onTap: () => context.push('/business/reward-customer'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _headerAction(
+                              key: const Key('wallet_join_button'),
+                              icon: Icons.wallet,
+                              label: 'QR de Wallet',
+                              onTap: () => context.push('/business/wallet-join'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
                       const Text(
-                        'Código de un solo uso. Una vez escaneado por el cliente, se desactiva y regenera automáticamente.',
+                        'O muestra este QR para que el cliente lo escanee. Es de un solo uso y se renueva solo.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13.5,
